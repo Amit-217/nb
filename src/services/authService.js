@@ -1,0 +1,229 @@
+import bcrypt from 'bcrypt';
+import User from '../models/userModel.js';
+import RefreshToken from '../models/refreshTokenModel.js';
+import {
+  generateAccessToken,
+  generateRefreshToken
+} from '../utils/token.js';
+import Otp from '../models/otpModel.js';
+import { generateOtp } from '../utils/otp.js';
+import {
+  sendForgotPasswordOtpEmail,
+  sendResendOtpEmail,
+  sendPasswordResetSuccessEmail,
+} from '../services/emailService.js';
+import AppError from '../utils/AppError.js';
+import jwt from 'jsonwebtoken';
+
+export const loginService = async ({ email, password }) => {
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new AppError('Invalid credentials.', 401);
+  }
+
+  if (!user.isActive) {
+    throw new AppError('Account is inactive.', 403);
+  }
+
+  const isMatch = await bcrypt.compare(password, user.passwordHash);
+
+  if (!isMatch) {
+    throw new AppError('Invalid credentials.', 401);
+  }
+
+  // 🔹 Generate tokens
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
+
+  // 🔹 Set refresh token expiry (7 days)
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 7);
+
+  // 🔹 Store refresh token in DB
+  await RefreshToken.create({
+    userId: user._id,
+    token: refreshToken,
+    expiresAt,
+  });
+
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user._id,
+      empId: user.empId,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+  };
+};
+
+export const logoutService = async ({ refreshToken }) => {
+  if (!refreshToken) {
+    throw new AppError('Refresh token is required.', 400);
+  }
+
+  const tokenDoc = await RefreshToken.findOne({ token: refreshToken });
+
+  if (!tokenDoc) {
+    throw new AppError('Invalid refresh token.', 401);
+  }
+
+  await RefreshToken.deleteOne({ token: refreshToken });
+
+  return true;
+};
+
+export const refreshTokenService = async ({ refreshToken }) => {
+  if (!refreshToken) {
+    throw new AppError('Refresh token is required.', 400);
+  }
+
+  // 🔹 Check token exists in DB
+  const storedToken = await RefreshToken.findOne({ token: refreshToken });
+
+  if (!storedToken) {
+    throw new AppError('Invalid refresh token.', 401);
+  }
+
+  // 🔹 Verify token
+  let decoded;
+  try {
+    decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+  } catch (err) {
+    throw new AppError('Refresh token expired or invalid.', 401);
+  }
+
+  // 🔹 Get user
+  const user = await User.findById(decoded.userId);
+
+  if (!user || !user.isActive) {
+    throw new AppError('User not found or inactive.', 401);
+  }
+
+  // 🔹 Generate new tokens
+  const newAccessToken = generateAccessToken(user);
+  const newRefreshToken = generateRefreshToken(user);
+
+  // 🔹 Set new expiry (7 days)
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 7);
+
+  // 🔹 Delete old refresh token
+  await RefreshToken.deleteOne({ token: refreshToken });
+
+  // 🔹 Store new refresh token
+  await RefreshToken.create({
+    userId: user._id,
+    token: newRefreshToken,
+    expiresAt,
+  });
+
+  return {
+    accessToken: newAccessToken,
+    refreshToken: newRefreshToken,
+  };
+};
+
+export const forgotPasswordService = async ({ email }) => {
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new AppError('User not found.', 404);
+  }
+
+  // 🔹 Generate OTP
+  const otp = generateOtp();
+
+  // 🔹 Expiry 5 minutes
+  const expiresAt = new Date();
+  expiresAt.setMinutes(expiresAt.getMinutes() + 5);
+
+  // 🔹 Delete old OTP (only one active OTP allowed)
+  await Otp.deleteMany({ userId: user._id });
+
+  // 🔹 Save new OTP
+  await Otp.create({
+    userId: user._id,
+    otp,
+    expiresAt,
+  });
+
+  // 🔹 Send Email
+  await sendForgotPasswordOtpEmail(user, otp);
+
+  return true;
+};
+
+export const resendOtpService = async ({ email }) => {
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new AppError('User not found.', 404);
+  }
+
+  // 🔹 Generate new OTP
+  const otp = generateOtp();
+
+  const expiresAt = new Date();
+  expiresAt.setMinutes(expiresAt.getMinutes() + 5);
+
+  // 🔹 Delete old OTP
+  await Otp.deleteMany({ userId: user._id });
+
+  // 🔹 Save new OTP
+  await Otp.create({
+    userId: user._id,
+    otp,
+    expiresAt,
+  });
+
+  // 🔹 Send email
+  await sendResendOtpEmail(user, otp);
+
+  return true;
+};
+
+export const resetPasswordService = async ({
+  email,
+  otp,
+  newPassword,
+}) => {
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new AppError('User not found.', 404);
+  }
+
+  const otpRecord = await Otp.findOne({
+    userId: user._id,
+    otp,
+  });
+
+  if (!otpRecord) {
+    throw new AppError('Invalid OTP.', 400);
+  }
+
+  if (otpRecord.expiresAt < new Date()) {
+    throw new AppError('OTP expired.', 400);
+  }
+
+  // 🔹 Hash new password
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+
+  user.passwordHash = passwordHash;
+  await user.save();
+
+  // 🔥 Delete OTP
+  await Otp.deleteMany({ userId: user._id });
+
+  // 🔥 Delete all refresh tokens (force logout everywhere)
+  await RefreshToken.deleteMany({ userId: user._id });
+
+  // 🔹 Send success email
+  await sendPasswordResetSuccessEmail(user);
+
+  return true;
+};

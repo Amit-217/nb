@@ -1,0 +1,5 @@
+.env
+node_modules
+
+# Ignore local env overrides
+.env.local

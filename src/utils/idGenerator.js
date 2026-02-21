@@ -1,0 +1,60 @@
+import Counter from '../models/counterModel.js';
+
+/**
+ * Generate next sequence number for given key
+ * @param {string} key - Example: 'EMP', 'CRS', 'BAT', 'ENQ'
+ * @returns {number}
+ */
+const getNextSequence = async (key) => {
+  const counter = await Counter.findOneAndUpdate(
+    { key },
+    { $inc: { seq: 1 } },
+    { 
+      new: true, 
+      upsert: true, 
+      setDefaultsOnInsert: true 
+    }
+  );
+
+  return counter.seq;
+};
+
+/**
+ * Generate Employee ID like EMP0001
+ * @returns {string}
+ */
+export const generateEmpId = async () => {
+  const seq = await getNextSequence('EMP');
+  const padded = String(seq).padStart(4, '0');
+  return `EMP${padded}`;
+};
+
+/**
+ * Generate Course ID like CRS0001
+ * @returns {string}
+ */
+export const generateCourseId = async () => {
+  const seq = await getNextSequence('CRS');
+  const padded = String(seq).padStart(4, '0');
+  return `CRS${padded}`;
+};
+
+/**
+ * Generate Batch ID like BAT0001
+ * @returns {string}
+ */
+export const generateBatchId = async () => {
+  const seq = await getNextSequence('BAT');
+  const padded = String(seq).padStart(4, '0');
+  return `BAT${padded}`;
+};
+
+/**
+ * Generate Enquiry ID like ENQ0001
+ * @returns 
+ */
+
+export const generateEnquiryId = async () => {
+  const seq = await getNextSequence('ENQ');
+  return `ENQ${String(seq).padStart(4, '0')}`;
+};
