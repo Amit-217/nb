@@ -7,7 +7,21 @@ import userRoutes from './routes/userRoute.js';
 import courseRoutes from './routes/courseRoute.js';
 import batchRoutes from './routes/batchRoute.js';
 import enquiryRoutes from './routes/enquiryRoute.js';
+import officeAttendanceRoutes from './routes/officeAttendanceRoute.js';
+import salaryConfigRoutes from './routes/salaryConfigRoute.js';
+import overtimeRoutes from './routes/overtimeRoute.js';
+import advanceRoutes from './routes/advanceRoute.js';
+import salaryRecordRoutes from './routes/salaryRecordRoute.js';
+import taskRoutes from './routes/taskRoute.js';
+import taskUpdateRoutes from './routes/taskUpdateRoute.js';
+import studentRoutes from './routes/studentRoute.js';
+import admissionRoutes from './routes/admissionRoute.js';
+import feePaymentRoutes from './routes/feePaymentRoute.js';
+import adminTestRoutes from './routes/adminTestRoute.js';
+import studentTestRoutes from './routes/studentTestRoute.js';
+import dashboardRoutes from './routes/dashboardRoute.js';
 import AppError from './utils/AppError.js';
+import { authLimiter } from './middleware/rateLimitMiddleware.js';
 
 import globalErrorHandler from './middleware/errorMiddleware.js';
 
@@ -21,11 +35,24 @@ app.get('/', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/batches', batchRoutes);
 app.use('/api/enquiries', enquiryRoutes);
+app.use('/api/admin/attendance', officeAttendanceRoutes);
+app.use('/api/admin/salary-config', salaryConfigRoutes);
+app.use('/api/admin/overtime', overtimeRoutes);
+app.use('/api/admin/advance', advanceRoutes);
+app.use('/api/admin/salary-record', salaryRecordRoutes);
+app.use('/api/admin/students', studentRoutes);
+app.use('/api/admin/admissions', admissionRoutes);
+app.use('/api/admin/fees', feePaymentRoutes);
+app.use('/api/admin/tests', adminTestRoutes);
+app.use('/api/tests', studentTestRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/tasks', taskUpdateRoutes);
 
 // Catch unhandled routes
 app.all('*', (req, res, next) => {

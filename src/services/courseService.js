@@ -70,11 +70,45 @@ export const softDeleteCourseService = async (courseId) => {
   return course;
 };
 
-export const getAllCoursesService = async () => {
-  const courses = await Course.find({ isDeleted: false })
-    .sort({ createdAt: -1 });
+/* -------------------- GET ALL (Paginated) -------------------- */
+export const getAllCoursesService = async (query = {}) => {
+  const { page = 1, limit = 10, search, level, status } = query;
 
-  return courses;
+  const filter = { isDeleted: false };
+
+  // 1. Level & Status filter
+  if (level && level !== 'All') filter.level = level;
+  if (status && status !== 'All') {
+    filter.isActive = (status === 'Active');
+  }
+
+  // 2. Search filter (Regex)
+  if (search) {
+    filter.$or = [
+      { courseName: { $regex: search, $options: 'i' } },
+      { courseId: { $regex: search, $options: 'i' } },
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [data, total] = await Promise.all([
+    Course.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit)),
+    Course.countDocuments(filter),
+  ]);
+
+  return {
+    courses: data,
+    pagination: {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / limit),
+    }
+  };
 };
 
 export const getCourseByIdService = async (courseId) => {

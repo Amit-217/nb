@@ -40,11 +40,12 @@ export const deleteEnquiry = catchAsync(async (req, res) => {
 });
 
 export const getAllEnquiries = catchAsync(async (req, res) => {
-  const data = await getAllEnquiriesService();
+  const result = await getAllEnquiriesService(req.query);
   return res.json({
     success: true,
     message: "Enquiries fetched successfully",
-    data
+    data: result.enquiries,
+    pagination: result.pagination
   });
 });
 

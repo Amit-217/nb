@@ -9,10 +9,10 @@ const getNextSequence = async (key) => {
   const counter = await Counter.findOneAndUpdate(
     { key },
     { $inc: { seq: 1 } },
-    { 
-      new: true, 
-      upsert: true, 
-      setDefaultsOnInsert: true 
+    {
+      new: true,
+      upsert: true,
+      setDefaultsOnInsert: true
     }
   );
 
@@ -57,4 +57,22 @@ export const generateBatchId = async () => {
 export const generateEnquiryId = async () => {
   const seq = await getNextSequence('ENQ');
   return `ENQ${String(seq).padStart(4, '0')}`;
+};
+
+/**
+ * Generate Student ID like STU0001
+ */
+export const generateStudentId = async () => {
+  const seq = await getNextSequence('STU');
+  return `STU${String(seq).padStart(4, '0')}`;
+};
+
+/**
+ * Generate Admission ID like ADM/2026/001
+ */
+export const generateAdmissionId = async () => {
+  const seq = await getNextSequence('ADM');
+  const year = new Date().getFullYear();
+  const padded = String(seq).padStart(3, '0');
+  return `ADM/${year}/${padded}`;
 };

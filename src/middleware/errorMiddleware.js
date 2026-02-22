@@ -1,6 +1,8 @@
 import AppError from '../utils/AppError.js';
+import logger from '../utils/logger.js';
 
 const sendErrorDev = (err, res) => {
+    logger.error(`Error ${err.statusCode}: ${err.message}\nStack: ${err.stack}`);
     res.status(err.statusCode).json({
         success: false,
         status: err.status,
@@ -20,7 +22,7 @@ const sendErrorProd = (err, res) => {
         });
         // Programming or other unknown error: don't leak error details
     } else {
-        console.error('ERROR 💥', err);
+        logger.error('CRITICAL ERROR 💥:', err);
         res.status(500).json({
             success: false,
             status: 'error',

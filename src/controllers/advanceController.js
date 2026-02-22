@@ -1,0 +1,46 @@
+import {
+    createAdvanceService,
+    updateAdvanceService,
+    getEmployeeMonthlyAdvancesService
+} from '../services/advanceService.js';
+import catchAsync from '../utils/catchAsync.js';
+
+export const createAdvance = catchAsync(async (req, res) => {
+    const adminId = req.user.userId;
+    const data = await createAdvanceService(req.body, adminId);
+    return res.status(201).json({
+        success: true,
+        message: "Advance created successfully",
+        data
+    });
+});
+
+export const updateAdvance = catchAsync(async (req, res) => {
+    const adminId = req.user.userId;
+    const data = await updateAdvanceService(req.params.id, req.body, adminId);
+    return res.json({
+        success: true,
+        message: "Advance updated successfully",
+        data
+    });
+});
+
+export const getEmployeeMonthlyAdvances = catchAsync(async (req, res) => {
+    const { employeeId } = req.params;
+    const { month } = req.query;
+
+    if (!month) {
+        return res.status(400).json({
+            success: false,
+            message: "Month query parameter is required (YYYY-MM)",
+            data: null
+        });
+    }
+
+    const data = await getEmployeeMonthlyAdvancesService(employeeId, month);
+    return res.json({
+        success: true,
+        message: "Monthly advances fetched successfully",
+        data
+    });
+});

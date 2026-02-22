@@ -50,11 +50,12 @@ export const permanentDeleteBatch = catchAsync(async (req, res) => {
 });
 
 export const getAllBatches = catchAsync(async (req, res) => {
-  const data = await getAllBatchesService();
+  const result = await getAllBatchesService(req.query);
   return res.json({
     success: true,
     message: "Batches fetched successfully",
-    data
+    data: result.batches,
+    pagination: result.pagination
   });
 });
 

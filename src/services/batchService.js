@@ -95,12 +95,58 @@ export const permanentDeleteBatchService = async (batchId) => {
   return true;
 };
 
-export const getAllBatchesService = async () => {
-  const batches = await Batch.find({ isDeleted: false })
-    .populate("courseId", "courseName courseId")
-    .sort({ createdAt: -1 });
+import Admission from "../models/admissionModel.js";
 
-  return batches;
+/* -------------------- GET ALL (Paginated) -------------------- */
+export const getAllBatchesService = async (query = {}) => {
+  const { page = 1, limit = 10, search, status } = query;
+
+  const filter = { isDeleted: false };
+
+  // 1. Status filter
+  if (status && status !== 'All') filter.status = status;
+
+  // 2. Search filter (Regex)
+  if (search) {
+    filter.$or = [
+      { batchName: { $regex: search, $options: 'i' } },
+      { batchId: { $regex: search, $options: 'i' } },
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [data, total] = await Promise.all([
+    Batch.find(filter)
+      .populate("courseId", "courseName courseId")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit)),
+    Batch.countDocuments(filter),
+  ]);
+
+  // 3. Attach student count for each batch
+  const batchesWithCount = await Promise.all(data.map(async (batch) => {
+    const studentCount = await Admission.countDocuments({ 
+      batchId: batch._id, 
+      isDeleted: false,
+      status: 'Active' 
+    });
+    return {
+      ...batch.toObject(),
+      studentCount
+    };
+  }));
+
+  return {
+    batches: batchesWithCount,
+    pagination: {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / limit),
+    }
+  };
 };
 
 export const getBatchByIdService = async (batchId) => {

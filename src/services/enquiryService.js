@@ -71,11 +71,51 @@ export const softDeleteEnquiryService = async (enquiryId) => {
   return enquiry;
 };
 
-/* -------------------- GET ALL -------------------- */
-export const getAllEnquiriesService = async () => {
-  return await Enquiry.find({ isDeleted: false })
-    .populate("courseInterestedId", "courseName courseId")
-    .sort({ createdAt: -1 });
+/* -------------------- GET ALL (Paginated) -------------------- */
+export const getAllEnquiriesService = async (query = {}) => {
+  const { page = 1, limit = 10, search, status, source, followUpDue } = query;
+
+  const filter = { isDeleted: false };
+
+  // 1. Status & Source filter
+  if (status && status !== 'All') filter.status = status;
+  if (source && source !== 'All') filter.source = source;
+
+  // 2. Follow-up Due filter (Today or Overdue)
+  if (followUpDue === 'true') {
+    filter.nextFollowUpDate = { $lte: new Date() };
+    filter.status = { $ne: 'Converted' }; // Don't show converted ones
+  }
+
+  // 3. Search filter (Regex)
+  if (search) {
+    filter.$or = [
+      { name: { $regex: search, $options: 'i' } },
+      { mobile: { $regex: search, $options: 'i' } },
+      { enquiryId: { $regex: search, $options: 'i' } },
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [data, total] = await Promise.all([
+    Enquiry.find(filter)
+      .populate("courseInterestedId", "courseName courseId")
+      .sort({ nextFollowUpDate: 1, createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit)),
+    Enquiry.countDocuments(filter),
+  ]);
+
+  return {
+    enquiries: data,
+    pagination: {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / limit),
+    }
+  };
 };
 
 /* -------------------- GET BY ID -------------------- */

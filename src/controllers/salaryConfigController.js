@@ -1,0 +1,36 @@
+import {
+    createSalaryConfigService,
+    getCurrentSalaryConfigService,
+    getSalaryHistoryService
+} from '../services/salaryConfigService.js';
+import catchAsync from '../utils/catchAsync.js';
+
+export const createSalaryConfig = catchAsync(async (req, res) => {
+    const adminId = req.user.userId;
+    const data = await createSalaryConfigService(req.body, adminId);
+    return res.status(201).json({
+        success: true,
+        message: "Salary configuration created successfully",
+        data
+    });
+});
+
+export const getCurrentSalaryConfig = catchAsync(async (req, res) => {
+    const { employeeId } = req.params;
+    const data = await getCurrentSalaryConfigService(employeeId);
+    return res.json({
+        success: true,
+        message: "Current salary fetched successfully",
+        data
+    });
+});
+
+export const getSalaryHistory = catchAsync(async (req, res) => {
+    const { employeeId } = req.params;
+    const data = await getSalaryHistoryService(employeeId);
+    return res.json({
+        success: true,
+        message: "Salary history fetched successfully",
+        data
+    });
+});

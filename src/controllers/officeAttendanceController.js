@@ -1,0 +1,84 @@
+import {
+    markAttendanceService,
+    bulkMarkAttendanceService,
+    updateAttendanceService,
+    getAttendanceByDateService,
+    getEmployeeMonthlyAttendanceService
+} from '../services/officeAttendanceService.js';
+import catchAsync from '../utils/catchAsync.js';
+
+export const markAttendance = catchAsync(async (req, res) => {
+    const adminId = req.user.userId;
+    const data = await markAttendanceService(req.body, adminId);
+    return res.status(201).json({
+        success: true,
+        message: "Attendance marked successfully",
+        data
+    });
+});
+
+export const bulkMarkAttendance = catchAsync(async (req, res) => {
+    const adminId = req.user.userId;
+    const data = await bulkMarkAttendanceService(req.body, adminId);
+    return res.status(201).json({
+        success: true,
+        message: "Bulk attendance processed",
+        data
+    });
+});
+
+export const updateAttendance = catchAsync(async (req, res) => {
+    const adminId = req.user.userId;
+    const data = await updateAttendanceService(req.params.id, req.body, adminId);
+    return res.json({
+        success: true,
+        message: "Attendance updated successfully",
+        data
+    });
+});
+
+export const getAttendanceByDate = catchAsync(async (req, res) => {
+    const { date } = req.query;
+    if (!date) {
+        return res.status(400).json({
+            success: false,
+            message: "Date query parameter is required (YYYY-MM-DD)",
+            data: null
+        });
+    }
+    const data = await getAttendanceByDateService(date);
+    return res.json({
+        success: true,
+        message: "Attendance records fetched successfully",
+        data
+    });
+});
+
+export const getEmployeeMonthlyAttendance = catchAsync(async (req, res) => {
+    const { employeeId } = req.params;
+    const { month } = req.query;
+    if (!month) {
+        return res.status(400).json({
+            success: false,
+            message: "Month query parameter is required (YYYY-MM)",
+            data: null
+        });
+    }
+    const data = await getEmployeeMonthlyAttendanceService(employeeId, month);
+    return res.json({
+        success: true,
+        message: "Monthly attendance fetched successfully",
+        data
+    });
+});
+
+export const exportAttendance = catchAsync(async (req, res) => {
+    const { month } = req.query;
+    if (!month) throw new AppError("Month is required", 400);
+
+    const csvData = await exportAttendanceToCSVService(month);
+    
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename=attendance-${month}.csv`);
+    return res.status(200).send(csvData);
+});

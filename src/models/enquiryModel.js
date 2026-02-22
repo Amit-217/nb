@@ -54,6 +54,19 @@ const enquirySchema = new mongoose.Schema(
       default: "New"
     },
 
+    remarks: [
+      {
+        note: { type: String, required: true },
+        date: { type: Date, default: Date.now },
+        author: { type: String } // e.g. Staff name who made the note
+      }
+    ],
+
+    nextFollowUpDate: {
+      type: Date,
+      default: null
+    },
+
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Student",

@@ -6,8 +6,18 @@ import {
   changePasswordService,
   softDeleteUserService,
   hardDeleteUserService,
+  getStaffProfileService,
 } from '../services/userService.js';
 import catchAsync from '../utils/catchAsync.js';
+
+export const getStaffProfile = catchAsync(async (req, res) => {
+  const data = await getStaffProfileService(req.params.id);
+  return res.status(200).json({
+    success: true,
+    message: 'Staff profile fetched successfully.',
+    data
+  });
+});
 
 export const createUserController = catchAsync(async (req, res) => {
   const user = await createUser(req.body);
@@ -25,11 +35,12 @@ export const createUserController = catchAsync(async (req, res) => {
 });
 
 export const getAllUsersController = catchAsync(async (req, res) => {
-  const users = await getAllUsers();
+  const result = await getAllUsers(req.query);
   return res.status(200).json({
     success: true,
     message: 'Users fetched successfully.',
-    data: users,
+    data: result.users,
+    pagination: result.pagination
   });
 });
 

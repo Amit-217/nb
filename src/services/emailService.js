@@ -148,29 +148,60 @@ export const sendResendOtpEmail = async (user, otp) => {
  * 3️⃣ Password Reset Success Email
  */
 export const sendPasswordResetSuccessEmail = async (user) => {
+  // ... existing code ...
+};
+
+export const sendFeeReceiptEmail = async (student, payment, admission) => {
   await transporter.verify();
 
   return transporter.sendMail({
     from: process.env.EMAIL_FROM,
-    to: user.email,
-    subject: 'NIIT NDT - Password Successfully Reset',
+    to: student.email,
+    subject: `Fee Receipt - Installment ${payment.installmentNo} - NIIT NDT`,
     html: `
       <div style="font-family: Arial, sans-serif; padding: 20px; background:#f4f6f8;">
-        <div style="max-width:600px;margin:auto;background:#fff;padding:30px;border-radius:8px;">
-          
-          <h2 style="color:#16a34a;">Password Successfully Reset</h2>
+        <div style="max-width:600px;margin:auto;background:#fff;padding:30px;border-radius:8px;border:1px solid #e2e8f0;">
+          <div style="text-align:center;margin-bottom:20px;">
+            <h2 style="color:#2563eb;margin:0;">NIIT NDT</h2>
+            <p style="font-size:12px;color:#64748b;">OFFICIAL FEE RECEIPT</p>
+          </div>
 
-          <p>Dear <strong>${user.name}</strong>,</p>
+          <p>Dear <strong>${student.fullName}</strong>,</p>
+          <p>We have successfully received your fee payment. Details are below:</p>
 
-          <p>Your password has been successfully updated.</p>
+          <table style="width:100%;border-collapse:collapse;margin:20px 0;">
+            <tr style="background:#f8fafc;">
+              <td style="padding:10px;border:1px solid #e2e8f0;font-weight:bold;">Receipt ID</td>
+              <td style="padding:10px;border:1px solid #e2e8f0;">${payment._id}</td>
+            </tr>
+            <tr>
+              <td style="padding:10px;border:1px solid #e2e8f0;font-weight:bold;">Admission ID</td>
+              <td style="padding:10px;border:1px solid #e2e8f0;">${admission.admissionId}</td>
+            </tr>
+            <tr style="background:#f8fafc;">
+              <td style="padding:10px;border:1px solid #e2e8f0;font-weight:bold;">Installment</td>
+              <td style="padding:10px;border:1px solid #e2e8f0;">${payment.installmentNo}</td>
+            </tr>
+            <tr>
+              <td style="padding:10px;border:1px solid #e2e8f0;font-weight:bold;">Amount Paid</td>
+              <td style="padding:10px;border:1px solid #e2e8f0;color:#16a34a;font-weight:bold;">₹${payment.amount.toLocaleString()}</td>
+            </tr>
+            <tr style="background:#f8fafc;">
+              <td style="padding:10px;border:1px solid #e2e8f0;font-weight:bold;">Payment Mode</td>
+              <td style="padding:10px;border:1px solid #e2e8f0;">${payment.paymentMode}</td>
+            </tr>
+            <tr>
+              <td style="padding:10px;border:1px solid #e2e8f0;font-weight:bold;">Date</td>
+              <td style="padding:10px;border:1px solid #e2e8f0;">${new Date(payment.paymentDate).toLocaleDateString()}</td>
+            </tr>
+          </table>
 
-          <p>If you did not perform this action, please contact the system administrator immediately.</p>
+          <div style="background:#eff6ff;padding:15px;border-radius:8px;text-align:center;">
+            <p style="margin:0;font-size:14px;color:#1e40af;">Thank you for choosing NIIT NDT for your professional training.</p>
+          </div>
 
-          <hr/>
-
-          <p style="font-size:12px;color:#6b7280;">
-            NIIT NDT Internal Management System
-          </p>
+          <hr style="margin:20px 0;border:none;border-top:1px solid #e2e8f0;"/>
+          <p style="font-size:11px;color:#94a3b8;text-align:center;">This is a system-generated receipt and does not require a physical signature.</p>
         </div>
       </div>
     `

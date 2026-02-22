@@ -41,11 +41,12 @@ export const deleteCourse = catchAsync(async (req, res) => {
 });
 
 export const getAllCourses = catchAsync(async (req, res) => {
-  const data = await getAllCoursesService();
+  const result = await getAllCoursesService(req.query);
   return res.json({
     success: true,
     message: "Courses fetched successfully",
-    data
+    data: result.courses,
+    pagination: result.pagination
   });
 });
 

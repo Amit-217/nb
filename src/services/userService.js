@@ -52,11 +52,46 @@ export const createUser = async (data) => {
 };
 
 /**
- * Get all users
+ * Get all users (Paginated & Searchable)
  */
-export const getAllUsers = async () => {
-  const users = await User.find().select('-passwordHash');
-  return users;
+export const getAllUsers = async (queryReq = {}) => {
+  const page = parseInt(queryReq.page) || 1;
+  const limit = parseInt(queryReq.limit) || 10;
+  const skip = (page - 1) * limit;
+
+  const query = { isActive: { $ne: false } };
+
+  if (queryReq.search) {
+    query.$or = [
+      { name: { $regex: queryReq.search, $options: 'i' } },
+      { email: { $regex: queryReq.search, $options: 'i' } },
+      { empId: { $regex: queryReq.search, $options: 'i' } },
+      { mobile: { $regex: queryReq.search, $options: 'i' } },
+    ];
+  }
+
+  if (queryReq.role && queryReq.role !== 'All') {
+    query.role = queryReq.role;
+  }
+
+  const [users, total] = await Promise.all([
+    User.find(query)
+      .select('-passwordHash')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    User.countDocuments(query),
+  ]);
+
+  return {
+    users,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 };
 
 /**
@@ -194,6 +229,32 @@ export const softDeleteUserService = async (currentUser, targetUserId) => {
   await RefreshToken.deleteMany({ userId: user._id });
 
   return true;
+};
+
+import Task from '../models/taskModel.js';
+import OfficeAttendance from '../models/officeAttendanceModel.js';
+
+export const getStaffProfileService = async (employeeId) => {
+  const user = await User.findById(employeeId).select('-passwordHash');
+  if (!user) throw new AppError('User not found.', 404);
+
+  // Get tasks summary
+  const tasks = await Task.find({ assignedTo: employeeId }).sort({ createdAt: -1 });
+  
+  // Get recent attendance (last 30 days)
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  const attendance = await OfficeAttendance.find({
+    employeeId,
+    date: { $gte: thirtyDaysAgo }
+  }).sort({ date: -1 });
+
+  return {
+    user,
+    tasks,
+    attendance
+  };
 };
 
 export const hardDeleteUserService = async (currentUser, targetUserId) => {

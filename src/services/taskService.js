@@ -1,0 +1,87 @@
+import Task from '../models/taskModel.js';
+import AppError from '../utils/AppError.js';
+
+export const createTaskService = async (taskData, adminId) => {
+    const newTask = await Task.create({
+        ...taskData,
+        createdBy: adminId
+    });
+
+    return newTask;
+};
+
+export const updateTaskService = async (taskId, updateData) => {
+    const task = await Task.findById(taskId);
+    if (!task) {
+        throw new AppError('Task not found', 404);
+    }
+
+    // Admin explicit updates
+    const updatedTask = await Task.findByIdAndUpdate(
+        taskId,
+        updateData,
+        { new: true, runValidators: true }
+    );
+
+    return updatedTask;
+};
+
+export const getTasksService = async (user) => {
+    // If user is Admin/SuperAdmin, return all tasks.
+    // If user is Employee, only return tasks assigned to them.
+    const query = {};
+
+    if (user.role === 'EMPLOYEE') {
+        query.assignedTo = user.userId;
+    }
+
+    const tasks = await Task.find(query)
+        .populate('assignedTo', 'name empId')
+        .populate('createdBy', 'name')
+        .sort({ createdAt: -1 });
+
+    return tasks;
+};
+
+export const getTaskByIdService = async (taskId, user) => {
+    const task = await Task.findById(taskId)
+        .populate('assignedTo', 'name empId')
+        .populate('createdBy', 'name');
+
+    if (!task) {
+        throw new AppError('Task not found', 404);
+    }
+
+    // Security check: Employee can only view if assigned
+    if (user.role === 'EMPLOYEE') {
+        const isAssigned = task.assignedTo.some(
+            (emp) => emp._id.toString() === user.userId.toString()
+        );
+        if (!isAssigned) {
+            throw new AppError('You do not have permission to view this task', 403);
+        }
+    }
+
+    return task;
+};
+
+export const completeTaskService = async (taskId, user, completionNote) => {
+    const task = await Task.findById(taskId);
+    if (!task) throw new AppError('Task not found', 404);
+
+    // If employee, check assignment
+    if (user.role === 'EMPLOYEE') {
+        const isAssigned = task.assignedTo.some(
+            (id) => id.toString() === user.userId.toString()
+        );
+        if (!isAssigned) {
+            throw new AppError('You are not assigned to this task', 403);
+        }
+    }
+
+    task.status = 'COMPLETED';
+    task.completionNote = completionNote;
+    await task.save();
+
+    return task;
+};
