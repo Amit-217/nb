@@ -166,30 +166,53 @@ export const getEmployeeMonthlyAttendanceService = async (employeeId, monthStrin
 };
 
 export const exportAttendanceToCSVService = async (monthString) => {
-    const [year, month] = monthString.split('-');
+    const [year, month] = monthString.split('-').map(Number);
     const startDate = new Date(Date.UTC(year, month - 1, 1));
     const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+    const daysInMonth = new Date(year, month, 0).getDate();
 
     const attendances = await OfficeAttendance.find({
         date: { $gte: startDate, $lte: endDate }
-    })
-    .populate('employeeId', 'name empId email')
-    .sort({ date: 1 });
+    }).populate('employeeId', 'name empId');
 
-    if (attendances.length === 0) return '';
+    const employees = await User.find({ isActive: true }).select('name empId');
 
-    // CSV Header
-    let csv = 'Date,Employee ID,Name,Email,Status\n';
+    if (employees.length === 0) return '';
 
-    // CSV Rows
-    attendances.forEach(att => {
-        const date = att.date.toISOString().split('T')[0];
-        const empId = att.employeeId?.empId || 'N/A';
-        const name = att.employeeId?.name || 'N/A';
-        const email = att.employeeId?.email || 'N/A';
-        const status = att.status;
-        csv += `${date},${empId},"${name}",${email},${status}\n`;
+    // CSV Header: Employee, ID, 1, 2, 3, ..., 31, Present, Absent, Others
+    let header = 'Employee Name,Employee ID';
+    for (let i = 1; i <= daysInMonth; i++) {
+        header += `,${i}`;
+    }
+    header += ',Total Present,Total Absent,Others\n';
+
+    let rows = '';
+    employees.forEach(emp => {
+        let row = `"${emp.name}",${emp.empId}`;
+        let present = 0;
+        let absent = 0;
+        let others = 0;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const att = attendances.find(a => 
+                a.employeeId?._id.toString() === emp._id.toString() && 
+                a.date.toISOString().startsWith(dateStr)
+            );
+
+            if (att) {
+                const statusChar = att.status.charAt(0);
+                row += `,${statusChar}`;
+                if (att.status === 'PRESENT') present++;
+                else if (att.status === 'ABSENT') absent++;
+                else others++;
+            } else {
+                row += ',-';
+            }
+        }
+        row += `,${present},${absent},${others}\n`;
+        rows += row;
     });
 
-    return csv;
+    return header + rows;
 };

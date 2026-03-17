@@ -1,0 +1,52 @@
+import mongoose from "mongoose";
+
+const customerSchema = new mongoose.Schema(
+    {
+        companyName: {
+            type: String,
+            required: true,
+            trim: true
+        },
+        contactPerson: {
+            type: String,
+            required: true,
+            trim: true
+        },
+        mobile: {
+            type: String,
+            required: true,
+            match: /^[0-9]{10}$/
+        },
+        email: {
+            type: String,
+            default: null
+        },
+        city: {
+            type: String,
+            default: null
+        },
+        address: {
+            type: String,
+            default: null
+        },
+        gstNo: {
+            type: String,
+            default: null
+        },
+        isActive: {
+            type: Boolean,
+            default: true
+        },
+        isDeleted: {
+            type: Boolean,
+            default: false
+        }
+    },
+    {
+        timestamps: true,
+        toJSON: { virtuals: true },
+        toObject: { virtuals: true }
+    }
+);
+
+export default mongoose.model("Customer", customerSchema);
