@@ -59,7 +59,14 @@ export const getAllUsers = async (queryReq = {}) => {
   const limit = parseInt(queryReq.limit) || 10;
   const skip = (page - 1) * limit;
 
-  const query = { isActive: { $ne: false } };
+  const query = {};
+
+  // If status is provided, filter by isActive
+  if (queryReq.status === 'active') {
+    query.isActive = true;
+  } else if (queryReq.status === 'inactive') {
+    query.isActive = false;
+  }
 
   if (queryReq.search) {
     query.$or = [
