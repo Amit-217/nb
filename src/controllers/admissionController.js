@@ -1,3 +1,10 @@
+export const deleteAdmission = catchAsync(async (req, res, next) => {
+    await admissionService.deleteAdmissionService(req.params.id);
+    res.status(200).json({
+        success: true,
+        message: "Admission deleted successfully"
+    });
+});
 import * as admissionService from '../services/admissionService.js';
 import catchAsync from '../utils/catchAsync.js';
 

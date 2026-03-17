@@ -1,3 +1,11 @@
+
+export const deleteAdmissionService = async (id) => {
+    const admission = await Admission.findOne({ _id: id, isDeleted: false });
+    if (!admission) throw new AppError("Admission not found", 404);
+    admission.isDeleted = true;
+    await admission.save();
+    return true;
+};
 import Admission from '../models/admissionModel.js';
 import Student from '../models/studentModel.js';
 import FeePayment from '../models/feePaymentModel.js';
@@ -61,7 +69,7 @@ export const getAdmissionsService = async (queryReq) => {
         const payments = await FeePayment.find({ admissionId: adm._id, isDeleted: false });
         const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
         const balance = adm.finalPayable - totalPaid;
-        
+
         return {
             ...adm.toObject(),
             totalPaid,
@@ -80,9 +88,9 @@ export const getAdmissionsService = async (queryReq) => {
     // ── Search Filter (by student name or mobile) ────────────────────
     if (queryReq.search) {
         const s = queryReq.search.toLowerCase();
-        filteredData = filteredData.filter(adm => 
-            adm.studentId?.fullName?.toLowerCase().includes(s) || 
-            adm.studentId?.name?.toLowerCase().includes(s) || 
+        filteredData = filteredData.filter(adm =>
+            adm.studentId?.fullName?.toLowerCase().includes(s) ||
+            adm.studentId?.name?.toLowerCase().includes(s) ||
             adm.studentId?.mobile?.includes(s) ||
             adm.admissionId?.toLowerCase().includes(s)
         );

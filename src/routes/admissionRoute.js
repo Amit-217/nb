@@ -13,6 +13,9 @@ router.post('/', validate(createAdmissionSchema), admissionController.createAdmi
 router.get('/', admissionController.getAdmissions);
 router.get('/:id', admissionController.getAdmissionById);
 router.put('/:id', validate(updateAdmissionSchema), admissionController.updateAdmission);
+
+// Delete admission
+router.delete('/:id', admissionController.deleteAdmission);
 router.put('/:id/complete', admissionController.completeAdmission);
 
 export default router;
