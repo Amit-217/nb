@@ -1,7 +1,8 @@
 import {
     createSalaryConfigService,
     getCurrentSalaryConfigService,
-    getSalaryHistoryService
+    getSalaryHistoryService,
+    getAllSalaryConfigsService
 } from '../services/salaryConfigService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -33,4 +34,9 @@ export const getSalaryHistory = catchAsync(async (req, res) => {
         message: "Salary history fetched successfully",
         data
     });
+});
+
+export const getAllSalaryConfigs = catchAsync(async (req, res) => {
+    const data = await getAllSalaryConfigsService();
+    return res.json({ success: true, data });
 });

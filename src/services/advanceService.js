@@ -62,3 +62,18 @@ export const getEmployeeMonthlyAdvancesService = async (employeeId, monthString)
 
     return advances;
 };
+
+export const getAllAdvancesForMonthService = async (monthString) => {
+    const [year, month] = monthString.split('-');
+    const startDate = new Date(Date.UTC(year, month - 1, 1));
+    const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+
+    const advances = await Advance.find({
+        date: { $gte: startDate, $lte: endDate },
+    })
+        .populate('employeeId', 'name empId email')
+        .populate('markedBy', 'name empId role')
+        .sort({ date: -1 });
+
+    return advances;
+};

@@ -3,7 +3,8 @@ import {
     updateOvertimeService,
     getOvertimeByDateService,
     getEmployeeMonthlyOvertimeService,
-    approveOvertimeService
+    approveOvertimeService,
+    getAllOvertimeForMonthService
 } from '../services/overtimeService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -71,4 +72,13 @@ export const getEmployeeMonthlyOvertime = catchAsync(async (req, res) => {
         message: "Monthly overtime fetched successfully",
         data
     });
+});
+
+export const getAllOvertimeForMonth = catchAsync(async (req, res) => {
+    const { month } = req.query;
+    if (!month) {
+        return res.status(400).json({ success: false, message: "Month query parameter is required", data: null });
+    }
+    const data = await getAllOvertimeForMonthService(month);
+    return res.json({ success: true, message: "All overtime fetched", data });
 });

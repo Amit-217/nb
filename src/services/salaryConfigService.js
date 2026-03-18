@@ -66,3 +66,10 @@ export const getSalaryForDateService = async (employeeId, targetDate) => {
 
     return applicableConfig || null;
 };
+
+export const getAllSalaryConfigsService = async () => {
+    const configs = await SalaryConfig.find({ isActive: true })
+        .populate('employeeId', 'name empId email')
+        .populate('createdBy', 'name empId role');
+    return configs;
+};
