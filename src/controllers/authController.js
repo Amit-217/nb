@@ -4,7 +4,8 @@ import {
   refreshTokenService,
   forgotPasswordService,
   resendOtpService,
-  resetPasswordService
+  resetPasswordService,
+  studentLoginService
 } from '../services/authService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -13,6 +14,15 @@ export const loginController = catchAsync(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Login successful.',
+    data: result,
+  });
+});
+
+export const studentLoginController = catchAsync(async (req, res) => {
+  const result = await studentLoginService(req.body);
+  return res.status(200).json({
+    success: true,
+    message: 'Student login successful.',
     data: result,
   });
 });
