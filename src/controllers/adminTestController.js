@@ -43,3 +43,17 @@ export const getFacultyAnalytics = catchAsync(async (req, res) => {
     const analytics = await evaluationService.getFacultyAnalyticsService(req.params.id);
     res.status(200).json({ success: true, message: 'Faculty analytics fetched', data: analytics });
 });
+
+export const getTestResults = catchAsync(async (req, res) => {
+    const results = await evaluationService.getTestResultsService(req.params.id);
+    res.status(200).json({ success: true, message: 'Test results fetched', data: results });
+});
+
+export const sendExamInvites = catchAsync(async (req, res) => {
+    const result = await testService.sendExamInvitesService(req.params.id);
+    res.status(200).json({
+        success: true,
+        message: `Invites sent to ${result.sent} student(s). Skipped: ${result.skipped} (no email). Failed: ${result.failed}.`,
+        data: result
+    });
+});

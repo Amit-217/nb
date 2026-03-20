@@ -43,6 +43,10 @@ const studentSchema = new mongoose.Schema(
             type: String,
             default: null
         },
+        examPassword: {
+            type: String,
+            default: null
+        },
         isActive: {
             type: Boolean,
             default: true

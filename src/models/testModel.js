@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 
 const testSchema = new mongoose.Schema(
     {
+        testCode: {
+            type: String,
+            unique: true,
+            sparse: true,
+        },
+
         testName: {
             type: String,
             required: true,
@@ -55,5 +61,18 @@ const testSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+// Auto-generate testCode before saving if not set
+testSchema.pre('save', async function (next) {
+    if (this.testCode) return next();
+    let code, exists;
+    do {
+        const num = Math.floor(1000 + Math.random() * 9000);
+        code = `TEST${num}`;
+        exists = await mongoose.model('Test').findOne({ testCode: code });
+    } while (exists);
+    this.testCode = code;
+    next();
+});
 
 export default mongoose.model("Test", testSchema);
