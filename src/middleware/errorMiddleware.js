@@ -35,6 +35,11 @@ const globalErrorHandler = (err, req, res, next) => {
     err.statusCode = err.statusCode || 500;
     err.status = err.status || 'error';
 
+    // Handle Mongoose CastError (invalid ObjectId) in all environments
+    if (err.name === 'CastError') {
+        err = new AppError(`Invalid ${err.path}: "${err.value}". Please check the test ID.`, 400);
+    }
+
     if (process.env.NODE_ENV === 'development') {
         sendErrorDev(err, res);
     } else {

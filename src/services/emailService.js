@@ -151,6 +151,111 @@ export const sendPasswordResetSuccessEmail = async (user) => {
   // ... existing code ...
 };
 
+export const sendExamInviteEmail = async ({ student, test, plainPassword, loginUrl, testUrl }) => {
+  await transporter.verify();
+
+  const examDate = test.startTime
+    ? new Date(test.startTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })
+    : 'N/A';
+  const examTime = test.startTime
+    ? new Date(test.startTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+    : 'N/A';
+
+  return transporter.sendMail({
+    from: process.env.EMAIL_FROM,
+    to: student.email,
+    subject: `Exam Invitation: ${test.testName} - NIIT NDT`,
+    html: `
+      <div style="font-family: Arial, sans-serif; padding: 20px; background: #f4f6f8;">
+        <div style="max-width: 600px; margin: auto; background: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0;">
+
+          <div style="background: linear-gradient(135deg, #7c3aed, #4f46e5); padding: 28px 30px;">
+            <h2 style="margin: 0; color: #ffffff; font-size: 22px;">NIIT NDT — Exam Invitation</h2>
+            <p style="margin: 6px 0 0; color: #ddd6fe; font-size: 14px;">You have been scheduled for an online examination</p>
+          </div>
+
+          <div style="padding: 30px;">
+            <p style="margin: 0 0 16px;">Dear <strong>${student.fullName}</strong>,</p>
+            <p style="color: #4b5563; margin: 0 0 24px;">
+              You have been invited to take the following examination. Please use the credentials below to log in and attempt your exam before the deadline.
+            </p>
+
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+              <h3 style="margin: 0 0 14px; color: #111827; font-size: 16px;">📋 Exam Details</h3>
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px; width: 130px;">Exam Name</td>
+                  <td style="padding: 7px 0; color: #111827; font-weight: bold; font-size: 13px;">${test.testName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Date</td>
+                  <td style="padding: 7px 0; color: #111827; font-size: 13px;">${examDate}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Start Time</td>
+                  <td style="padding: 7px 0; color: #111827; font-size: 13px;">${examTime}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Duration</td>
+                  <td style="padding: 7px 0; color: #111827; font-size: 13px;">${test.durationMinutes} minutes</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Total Marks</td>
+                  <td style="padding: 7px 0; color: #111827; font-size: 13px;">${test.totalMarks} (Passing: ${test.passingMarks})</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+              <h3 style="margin: 0 0 14px; color: #1e40af; font-size: 16px;">🔐 Your Login Credentials</h3>
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px; width: 130px;">Login URL</td>
+                  <td style="padding: 7px 0; font-size: 13px;"><a href="${testUrl || loginUrl}" style="color: #2563eb;">${testUrl || loginUrl}</a></td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Login ID</td>
+                  <td style="padding: 7px 0; color: #111827; font-weight: bold; font-size: 13px;">${student.email}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Password</td>
+                  <td style="padding: 7px 0; color: #7c3aed; font-weight: bold; font-size: 14px; letter-spacing: 2px;">${plainPassword}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Student ID</td>
+                  <td style="padding: 7px 0; color: #111827; font-weight: bold; font-size: 13px;">${student.studentId}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #6b7280; font-size: 13px;">Test Code</td>
+                  <td style="padding: 7px 0; color: #059669; font-weight: bold; font-size: 14px; letter-spacing: 2px;">${test.testCode || 'N/A'}</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 4px; margin-bottom: 24px;">
+              <p style="margin: 0; font-size: 13px; color: #92400e;">
+                ⚠️ Please keep your password confidential. Log in a few minutes before the scheduled start time to avoid any technical issues.
+              </p>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 24px;">
+              <a href="${testUrl || loginUrl}" style="display: inline-block; padding: 12px 32px; background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px;">
+                Go to Exam Portal →
+              </a>
+            </div>
+          </div>
+
+          <div style="background: #f9fafb; padding: 16px 30px; border-top: 1px solid #e5e7eb; text-align: center;">
+            <p style="margin: 0; font-size: 11px; color: #9ca3af;">
+              This is an automated message from NIIT NDT. Please do not reply to this email.
+            </p>
+          </div>
+        </div>
+      </div>
+    `
+  });
+};
+
 export const sendFeeReceiptEmail = async (student, payment, admission) => {
   await transporter.verify();
 
