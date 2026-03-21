@@ -23,8 +23,12 @@ router.put('/:id', validate(updateTestSchema), adminTestController.updateTest);
 router.post('/:id/questions', validate(addQuestionSchema), adminTestController.addQuestion);
 router.get('/:id/questions', adminTestController.getQuestions);
 router.get('/:id/analytics', adminTestController.getFacultyAnalytics);
+router.get('/:id/results', adminTestController.getTestResults);
 
 // ── Offline Score Recording ────────────────────────
 router.post('/:id/offline-score', validate(offlineScoreSchema), adminTestController.recordOfflineScore);
+
+// ── Exam Invites ───────────────────────────────────
+router.post('/:id/send-invites', adminTestController.sendExamInvites);
 
 export default router;

@@ -1,14 +1,25 @@
+import mongoose from 'mongoose';
 import Test from '../models/testModel.js';
 import Question from '../models/questionModel.js';
 import TestAttempt from '../models/testAttemptModel.js';
 import AppError from '../utils/AppError.js';
 import { calculateScore } from '../utils/calculateScore.js';
 
+// Resolve a test by testCode (e.g. TEST1234) or MongoDB _id
+const resolveTest = async (identifier) => {
+    const isObjectId = mongoose.Types.ObjectId.isValid(identifier) && identifier.length === 24;
+    const query = isObjectId
+        ? { _id: identifier, isActive: true }
+        : { testCode: identifier.toUpperCase(), isActive: true };
+    return Test.findOne(query);
+};
+
 // ─── START TEST ─────────────────────────────────────────────────────────────
-export const startTestService = async (testId, studentId) => {
+export const startTestService = async (identifier, studentId) => {
     // 1. Verify test is active and within scheduled time
-    const test = await Test.findOne({ _id: testId, isActive: true });
+    const test = await resolveTest(identifier);
     if (!test) throw new AppError('Test not found or is not active', 404);
+    const testId = test._id;
 
     const now = new Date();
     if (now < test.startTime) {
@@ -22,14 +33,11 @@ export const startTestService = async (testId, studentId) => {
         throw new AppError('This is an offline test. Please contact your instructor.', 400);
     }
 
-    // 2. Block second attempt
+    // 2. Create or reuse attempt record (allow re-entry within exam window)
     const existingAttempt = await TestAttempt.findOne({ testId, studentId });
-    if (existingAttempt) {
-        throw new AppError('You have already attempted this test.', 400);
+    if (!existingAttempt) {
+        await TestAttempt.create({ testId, studentId, startedAt: new Date() });
     }
-
-    // 3. Create attempt record
-    await TestAttempt.create({ testId, studentId, startedAt: new Date() });
 
     // 4. Return questions WITHOUT correctOption
     const questions = await Question.find({ testId }).select('-correctOption');
@@ -47,12 +55,14 @@ export const startTestService = async (testId, studentId) => {
 };
 
 // ─── SUBMIT TEST ─────────────────────────────────────────────────────────────
-export const submitTestService = async (testId, studentId, answers) => {
+export const submitTestService = async (identifier, studentId, answers) => {
+    const test = await resolveTest(identifier);
+    if (!test) throw new AppError('Test not found.', 404);
+    const testId = test._id;
+
     const attempt = await TestAttempt.findOne({ testId, studentId });
     if (!attempt) throw new AppError('No active attempt found.', 404);
     if (attempt.submittedAt) throw new AppError('Test already submitted.', 400);
-
-    const test = await Test.findById(testId);
     const questions = await Question.find({ testId });
 
     // Detailed Calculation
@@ -127,6 +137,25 @@ export const recordOfflineScoreService = async (testId, studentId, score) => {
     });
 
     return attempt;
+};
+
+export const getTestResultsService = async (testId) => {
+    const attempts = await TestAttempt.find({ testId, submittedAt: { $ne: null } })
+        .populate('studentId', 'name email studentId')
+        .sort({ score: -1 });
+
+    return attempts.map(a => ({
+        studentName: a.studentId?.name || 'Unknown',
+        studentEmail: a.studentId?.email || '—',
+        studentCode: a.studentId?.studentId || '—',
+        score: a.score,
+        totalQuestions: (a.answers || []).length,
+        correctCount: a.correctCount,
+        incorrectCount: a.incorrectCount,
+        percentage: a.percentage,
+        result: a.result,
+        submittedAt: a.submittedAt,
+    }));
 };
 
 export const getFacultyAnalyticsService = async (testId) => {

@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import User from '../models/userModel.js';
+import Student from '../models/studentModel.js';
 import RefreshToken from '../models/refreshTokenModel.js';
 import {
   generateAccessToken,
@@ -56,6 +57,39 @@ export const loginService = async ({ email, password }) => {
       name: user.name,
       email: user.email,
       role: user.role,
+    },
+  };
+};
+
+export const studentLoginService = async ({ email, password }) => {
+  const student = await Student.findOne({
+    email: email.trim().toLowerCase(),
+    isActive: true,
+    isDeleted: false,
+  });
+
+  if (!student || !student.examPassword) {
+    throw new AppError('Invalid credentials.', 401);
+  }
+
+  const isMatch = await bcrypt.compare(password, student.examPassword);
+  if (!isMatch) {
+    throw new AppError('Invalid credentials.', 401);
+  }
+
+  const accessToken = generateAccessToken({
+    _id: student._id,
+    role: 'STUDENT',
+  });
+
+  return {
+    accessToken,
+    user: {
+      id: student._id,
+      studentId: student.studentId,
+      name: student.fullName,
+      email: student.email,
+      role: 'STUDENT',
     },
   };
 };
