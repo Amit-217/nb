@@ -5,8 +5,7 @@ import {
   refreshTokenService,
   forgotPasswordService,
   resendOtpService,
-  resetPasswordService,
-  studentLoginService
+  resetPasswordService
 } from '../services/authService.js';
 import catchAsync from '../utils/catchAsync.js';
 
