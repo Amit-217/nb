@@ -56,6 +56,19 @@ export const addQuestionService = async (testId, body) => {
         throw new AppError('Offline tests do not use questions. Use the offline score API instead.', 400);
     }
 
+    if (body.type === 'PASSAGE') {
+        if (body.passageId) {
+            // Link to existing passage — copy passageText from first question in that group
+            const existingQ = await Question.findOne({ testId, passageId: body.passageId });
+            if (!existingQ) throw new AppError('Passage not found for this test', 404);
+            body.passageText = existingQ.passageText;
+        } else {
+            // New passage — generate a unique passageId
+            if (!body.passageText) throw new AppError('passageText is required for a new passage', 400);
+            body.passageId = `PASS-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+        }
+    }
+
     const question = await Question.create({ testId, ...body });
     return question;
 };
@@ -64,8 +77,24 @@ export const getQuestionsService = async (testId) => {
     const test = await Test.findById(testId);
     if (!test) throw new AppError('Test not found', 404);
 
-    const questions = await Question.find({ testId });
+    const questions = await Question.find({ testId }).sort({ createdAt: 1 });
     return questions;
+};
+
+export const getPassagesService = async (testId) => {
+    const passageQuestions = await Question.find({ testId, type: 'PASSAGE', passageId: { $ne: null } })
+        .sort({ createdAt: 1 });
+
+    const seen = new Set();
+    const passages = [];
+    for (const q of passageQuestions) {
+        if (!seen.has(q.passageId)) {
+            seen.add(q.passageId);
+            const count = passageQuestions.filter(pq => pq.passageId === q.passageId).length;
+            passages.push({ passageId: q.passageId, passageText: q.passageText, questionCount: count });
+        }
+    }
+    return passages;
 };
 
 // ─── SEND EXAM INVITES ───────────────────────────────────────────────────────

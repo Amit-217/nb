@@ -33,8 +33,11 @@ export const startTestService = async (identifier, studentId) => {
         throw new AppError('This is an offline test. Please contact your instructor.', 400);
     }
 
-    // 2. Create or reuse attempt record (allow re-entry within exam window)
+    // 2. Block students who have already submitted
     const existingAttempt = await TestAttempt.findOne({ testId, studentId });
+    if (existingAttempt && existingAttempt.submittedAt) {
+        throw new AppError('You have already completed this exam. Each student can only attempt the exam once.', 400);
+    }
     if (!existingAttempt) {
         await TestAttempt.create({ testId, studentId, startedAt: new Date() });
     }

@@ -80,7 +80,7 @@ export const studentLoginService = async ({ email, password }) => {
   const accessToken = generateAccessToken({
     _id: student._id,
     role: 'STUDENT',
-  });
+  }, '8h');
 
   return {
     accessToken,

@@ -28,14 +28,16 @@ export const addQuestionSchema = z.object({
     body: z.object({
         type: z.enum(['MCQ', 'PASSAGE'], { required_error: 'Question type required' }),
         passageText: z.string().optional().nullable(),
+        passageId: z.string().optional().nullable(),
         questionText: z.string({ required_error: 'Question text is required' }).trim().min(1),
         options: z.array(z.string()).length(4, 'Exactly 4 options are required'),
         correctOption: z.number({ required_error: 'Correct option is required' }).min(0).max(3),
         marks: z.number().min(1).optional().default(1),
     }).refine((data) => {
-        if (data.type === 'PASSAGE' && !data.passageText) return false;
+        // passageText required only when creating a NEW passage (no passageId provided)
+        if (data.type === 'PASSAGE' && !data.passageId && !data.passageText) return false;
         return true;
-    }, { message: 'passageText is required for PASSAGE type', path: ['passageText'] })
+    }, { message: 'passageText is required when creating a new passage', path: ['passageText'] })
 });
 
 export const submitTestSchema = z.object({

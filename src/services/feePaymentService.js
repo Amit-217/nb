@@ -4,7 +4,33 @@ import Student from '../models/studentModel.js';
 import AppError from '../utils/AppError.js';
 import { sendFeeReceiptEmail } from './emailService.js';
 
-// ... (getFeesByAdmissionService remains same)
+export const getFeesByAdmissionService = async (admissionId) => {
+    const admission = await Admission.findById(admissionId)
+        .populate('studentId', 'fullName mobile email')
+        .populate('courseId', 'courseName title')
+        .populate('batchId', 'batchName');
+
+    if (!admission) throw new AppError("Admission not found", 404);
+
+    const installments = await FeePayment.find({ admissionId }).sort({ installmentNo: 1 });
+
+    const totalPaid = installments.reduce((sum, p) => sum + p.amount, 0);
+    const remainingBalance = admission.finalPayable - totalPaid;
+
+    return {
+        admissionDetails: {
+            totalFees: admission.totalFees,
+            discount: admission.discount,
+            finalPayable: admission.finalPayable,
+        },
+        paymentSummary: {
+            totalPaid,
+            remainingBalance,
+            isFullyPaid: remainingBalance <= 0,
+        },
+        installments,
+    };
+};
 
 export const payFeeService = async (admissionId, body) => {
     const { installmentNo, amount, paymentDate, paymentMode, remarks } = body;

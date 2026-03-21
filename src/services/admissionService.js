@@ -66,7 +66,7 @@ export const getAdmissionsService = async (queryReq) => {
 
     // ── Calculate payment status for each admission ──────────────────
     const admissionsWithPayments = await Promise.all(admissions.map(async (adm) => {
-        const payments = await FeePayment.find({ admissionId: adm._id, isDeleted: false });
+        const payments = await FeePayment.find({ admissionId: adm._id });
         const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
         const balance = adm.finalPayable - totalPaid;
 
