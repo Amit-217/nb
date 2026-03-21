@@ -73,3 +73,12 @@ export const getAllSalaryConfigsService = async () => {
         .populate('createdBy', 'name empId role');
     return configs;
 };
+
+export const toggleSalaryConfigService = async (configId) => {
+    const config = await SalaryConfig.findById(configId);
+    if (!config) throw new AppError("Configuration not found", 404);
+
+    config.isActive = !config.isActive;
+    await config.save();
+    return config;
+};

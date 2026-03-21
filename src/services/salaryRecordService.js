@@ -41,12 +41,20 @@ export const generateSalaryService = async (body, adminId) => {
     const baseSalary = activeSalary.monthlySalary;
     const perDaySalary = baseSalary / 30;
 
-    // 4. Calculate ABSENT days
-    const absentDays = await OfficeAttendance.countDocuments({
+    // 4. Calculate ABSENT and HALF_DAY days
+    const fullAbsent = await OfficeAttendance.countDocuments({
         employeeId,
         status: 'ABSENT',
         date: { $gte: startDate, $lte: endDate }
     });
+
+    const halfDays = await OfficeAttendance.countDocuments({
+        employeeId,
+        status: 'HALF_DAY',
+        date: { $gte: startDate, $lte: endDate }
+    });
+
+    const totalAbsentImpact = fullAbsent + (halfDays * 0.5);
 
     // 5. Aggregate Overtime (Only APPROVED)
     const overtimeRecords = await Overtime.find({
@@ -68,7 +76,7 @@ export const generateSalaryService = async (body, adminId) => {
     const advanceTotal = advanceRecords.reduce((sum, record) => sum + record.amount, 0);
 
     // 7. Calculate Deductions (ABSENT counts as loss of pay)
-    const deductionAmount = absentDays * perDaySalary;
+    const deductionAmount = totalAbsentImpact * perDaySalary;
 
     // 8. Calculate Final Net Salary
     const netSalary = Math.max(0, baseSalary + overtimeAmount - deductionAmount - advanceTotal);
@@ -79,7 +87,7 @@ export const generateSalaryService = async (body, adminId) => {
         month,
         baseSalary,
         perDaySalary,
-        absentDays,
+        absentDays: totalAbsentImpact,
         overtimeUnits,
         overtimeAmount,
         advanceTotal,

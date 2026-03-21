@@ -8,7 +8,8 @@ import {
     createSalaryConfig,
     getCurrentSalaryConfig,
     getSalaryHistory,
-    getAllSalaryConfigs
+    getAllSalaryConfigs,
+    toggleSalaryConfig
 } from '../controllers/salaryConfigController.js';
 
 const router = express.Router();
@@ -20,5 +21,6 @@ router.post('/', validate(createSalaryConfigSchema), createSalaryConfig);
 router.get('/current/:employeeId', getCurrentSalaryConfig);
 router.get('/history/:employeeId', getSalaryHistory);
 router.get('/all', getAllSalaryConfigs);
+router.patch('/:id/toggle', toggleSalaryConfig);
 
 export default router;
