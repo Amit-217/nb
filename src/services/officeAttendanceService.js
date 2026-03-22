@@ -146,6 +146,18 @@ export const getAttendanceByDateService = async (date) => {
     return attendances;
 };
 
+export const getMonthlyAttendanceBulkService = async (monthString) => {
+    const [year, month] = monthString.split('-').map(Number);
+    const startDate = new Date(Date.UTC(year, month - 1, 1));
+    const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+
+    const records = await OfficeAttendance.find({
+        date: { $gte: startDate, $lte: endDate }
+    }).populate('employeeId', 'name empId');
+
+    return records;
+};
+
 export const getEmployeeMonthlyAttendanceService = async (employeeId, monthString) => {
     // monthString format: YYYY-MM
     const [year, month] = monthString.split('-');
@@ -166,53 +178,94 @@ export const getEmployeeMonthlyAttendanceService = async (employeeId, monthStrin
 };
 
 export const exportAttendanceToCSVService = async (monthString) => {
-    const [year, month] = monthString.split('-').map(Number);
-    const startDate = new Date(Date.UTC(year, month - 1, 1));
-    const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-    const daysInMonth = new Date(year, month, 0).getDate();
+    try {
+        const [year, month] = monthString.split('-').map(Number);
+        const startDate = new Date(Date.UTC(year, month - 1, 1));
+        const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+        const daysInMonth = new Date(year, month, 0).getDate();
 
-    const attendances = await OfficeAttendance.find({
-        date: { $gte: startDate, $lte: endDate }
-    }).populate('employeeId', 'name empId');
+        // 1. Fetch All Attendance for the month
+        const attendances = await OfficeAttendance.find({
+            date: { $gte: startDate, $lte: endDate }
+        }).populate('employeeId', 'name empId email mobile role');
 
-    const employees = await User.find({ isActive: true }).select('name empId');
+        console.log(`[CSV EXPORT] Month: ${monthString}, Records Found: ${attendances.length}`);
 
-    if (employees.length === 0) return '';
+        // 1. Report Header
+        let csv = `NIIT NDT - ATTENDANCE REPORT\n`;
+        csv += `Month: ${monthString}, Records Found: ${attendances.length}, Generated On: ${new Date().toUTCString()}\n\n`;
 
-    // CSV Header: Employee, ID, 1, 2, 3, ..., 31, Present, Absent, Others
-    let header = 'Employee Name,Employee ID';
-    for (let i = 1; i <= daysInMonth; i++) {
-        header += `,${i}`;
-    }
-    header += ',Total Present,Total Absent,Others\n';
-
-    let rows = '';
-    employees.forEach(emp => {
-        let row = `"${emp.name}",${emp.empId}`;
-        let present = 0;
-        let absent = 0;
-        let others = 0;
-
-        for (let day = 1; day <= daysInMonth; day++) {
-            const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            const att = attendances.find(a => 
-                a.employeeId?._id.toString() === emp._id.toString() && 
-                a.date.toISOString().startsWith(dateStr)
-            );
-
-            if (att) {
-                const statusChar = att.status.charAt(0);
-                row += `,${statusChar}`;
-                if (att.status === 'PRESENT') present++;
-                else if (att.status === 'ABSENT') absent++;
-                else others++;
-            } else {
-                row += ',-';
-            }
+        // 2. CSV Table Header
+        let header = 'Employee Name,Employee ID,Role,Email,Mobile';
+        for (let i = 1; i <= daysInMonth; i++) {
+            header += `,${i}`;
         }
-        row += `,${present},${absent},${others}\n`;
-        rows += row;
-    });
+        header += ',Total Days,Present,Absent,Half Day,Leave,Holiday,Working Days,Payable Days\n';
+        csv += header;
 
-    return header + rows;
+        // 3. Employee Rows
+        let rows = '';
+        let grandT = { P: 0, A: 0, H: 0, L: 0, O: 0, W: 0, Pay: 0 };
+
+        // Fetching all employees who are active (default)
+        const employeesWithInfo = await User.find({ isActive: true }).select('name empId role email mobile');
+
+        employeesWithInfo.forEach(emp => {
+            let row = `"${emp.name || ''}","${emp.empId || ''}","${emp.role || ''}","${emp.email || ''}","${emp.mobile || ''}"`;
+            let stats = { P: 0, A: 0, H: 0, L: 0, O: 0 };
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const att = attendances.find(a => {
+                    if (!a.date || !a.employeeId) return false;
+                    const aDate = new Date(a.date);
+                    return (
+                        a.employeeId._id.toString() === emp._id.toString() && 
+                        aDate.getUTCDate() === day &&
+                        (aDate.getUTCMonth() + 1) === month &&
+                        aDate.getUTCFullYear() === year
+                    );
+                });
+
+                if (att) {
+                    const statusChar = att.status === 'HALF_DAY' ? 'H' : att.status.charAt(0);
+                    row += `,${statusChar}`;
+                    if (att.status === 'PRESENT') stats.P++;
+                    else if (att.status === 'HALF_DAY') stats.H++;
+                    else if (att.status === 'ABSENT') stats.A++;
+                    else if (att.status === 'LEAVE') stats.L++;
+                    else if (att.status === 'HOLIDAY') stats.O++;
+                } else {
+                    row += ',-';
+                }
+            }
+            const workingDays = stats.P + (stats.H * 0.5);
+            const payableDays = workingDays + stats.L + stats.O;
+
+            row += `,${daysInMonth},${stats.P},${stats.A},${stats.H},${stats.L},${stats.O},${workingDays},${payableDays}\n`;
+            rows += row;
+
+            grandT.P += stats.P;
+            grandT.A += stats.A;
+            grandT.H += stats.H;
+            grandT.L += stats.L;
+            grandT.O += stats.O;
+            grandT.W += workingDays;
+            grandT.Pay += payableDays;
+        });
+        csv += rows;
+
+        // 4. Grand Totals Row
+        let footer = `\n"TOTAL (CORP)",,,,,`;
+        for (let i = 1; i < daysInMonth; i++) footer += ',';
+        footer += `,Sum,${grandT.P},${grandT.A},${grandT.H},${grandT.L},${grandT.O},${grandT.W},${grandT.Pay}\n`;
+        csv += footer;
+
+        // 5. Legend
+        csv += `\nLEGEND: P=Present; A=Absent; H=Half Day (0.5); L=Leave; O=Holiday; -=Not Marked\n`;
+
+        return csv;
+    } catch (err) {
+        console.error("[CSV EXPORT ERROR]:", err);
+        return "ERROR,GENERATING,CSV\nCheck,Backend,Logs";
+    }
 };

@@ -8,6 +8,9 @@ const router = express.Router();
 
 router.use(auth);
 
+// GET /api/tests/available → Get list of tests
+router.get('/available', studentTestController.getAvailableTests);
+
 // GET /api/tests/:id/start?studentId=xxx  → Start the test, get questions
 router.get('/:id/start', studentTestController.startTest);
 

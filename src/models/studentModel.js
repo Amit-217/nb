@@ -28,6 +28,10 @@ const studentSchema = new mongoose.Schema(
             unique: true,
             sparse: true,   // allows multiple null values without conflict
         },
+        dob: {
+            type: Date,
+            default: null
+        },
         city: {
             type: String,
             default: null

@@ -10,7 +10,8 @@ import {
     updateOvertime,
     getOvertimeByDate,
     getEmployeeMonthlyOvertime,
-    approveOvertime
+    approveOvertime,
+    getAllOvertimeForMonth
 } from '../controllers/overtimeController.js';
 
 const router = express.Router();
@@ -22,6 +23,7 @@ router.post('/', validate(createOvertimeSchema), markOvertime);
 router.put('/:id', validate(updateOvertimeSchema), updateOvertime);
 router.patch('/:id/approve', approveOvertime);
 router.get('/', getOvertimeByDate);
+router.get('/month/all', getAllOvertimeForMonth);
 router.get('/employee/:employeeId', getEmployeeMonthlyOvertime);
 
 export default router;

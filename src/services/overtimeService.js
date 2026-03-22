@@ -18,8 +18,8 @@ const validateOvertimeUnits = async (employeeId, dateObj, units) => {
         throw new AppError(`Cannot mark overtime: Employee was ${attendance.status} on this date`, 400);
     }
 
-    if (attendance.status === 'PRESENT' && units > 1.5) {
-        throw new AppError("Overtime for a PRESENT day cannot exceed 1.5 units", 400);
+    if (attendance.status === 'PRESENT' && units > 2.5) {
+        throw new AppError("Overtime for a PRESENT day cannot exceed 2.5 units", 400);
     }
 
     if (attendance.status === 'HOLIDAY' && units > 2.5) {
@@ -116,4 +116,19 @@ export const approveOvertimeService = async (id, status, adminId) => {
     await overtime.save();
 
     return overtime;
+};
+
+export const getAllOvertimeForMonthService = async (monthString) => {
+    const [year, month] = monthString.split('-');
+    const startDate = new Date(Date.UTC(year, month - 1, 1));
+    const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+
+    const overtimes = await Overtime.find({
+        date: { $gte: startDate, $lte: endDate },
+    })
+        .populate('employeeId', 'name empId email mobile')
+        .populate('markedBy', 'name empId role')
+        .sort({ date: -1 });
+
+    return overtimes;
 };
