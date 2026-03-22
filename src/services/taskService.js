@@ -85,3 +85,12 @@ export const completeTaskService = async (taskId, user, completionNote) => {
 
     return task;
 };
+export const deleteTaskService = async (taskId) => {
+    const task = await Task.findById(taskId);
+    if (!task) {
+        throw new AppError('Task not found', 404);
+    }
+
+    await Task.findByIdAndDelete(taskId);
+    return true;
+};

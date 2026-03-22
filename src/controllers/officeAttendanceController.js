@@ -3,9 +3,12 @@ import {
     bulkMarkAttendanceService,
     updateAttendanceService,
     getAttendanceByDateService,
-    getEmployeeMonthlyAttendanceService
+    getEmployeeMonthlyAttendanceService,
+    getMonthlyAttendanceBulkService,
+    exportAttendanceToCSVService
 } from '../services/officeAttendanceService.js';
 import catchAsync from '../utils/catchAsync.js';
+import AppError from '../utils/AppError.js';
 
 export const markAttendance = catchAsync(async (req, res) => {
     const adminId = req.user.userId;
@@ -72,13 +75,24 @@ export const getEmployeeMonthlyAttendance = catchAsync(async (req, res) => {
     });
 });
 
+export const getMonthlyAttendanceBulk = catchAsync(async (req, res) => {
+    const { month } = req.query;
+    if (!month) throw new AppError("Month is required", 400);
+    const data = await getMonthlyAttendanceBulkService(month);
+    return res.json({
+        success: true,
+        message: "Monthly attendance records fetched",
+        data
+    });
+});
+
 export const exportAttendance = catchAsync(async (req, res) => {
     const { month } = req.query;
     if (!month) throw new AppError("Month is required", 400);
 
     const csvData = await exportAttendanceToCSVService(month);
     
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename=attendance-${month}.csv`);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.attachment(`NIIT_Attendance_${month}.csv`);
     return res.status(200).send(csvData);
 });

@@ -22,6 +22,10 @@ const studentSchema = new mongoose.Schema(
             type: String,
             default: null
         },
+        dob: {
+            type: Date,
+            default: null
+        },
         city: {
             type: String,
             default: null

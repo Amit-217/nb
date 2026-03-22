@@ -8,7 +8,8 @@ import {
 import {
     createAdvance,
     updateAdvance,
-    getEmployeeMonthlyAdvances
+    getEmployeeMonthlyAdvances,
+    getAllAdvancesForMonth
 } from '../controllers/advanceController.js';
 
 const router = express.Router();
@@ -19,5 +20,6 @@ router.use(auth, authorize('ADMIN', 'SUPER_ADMIN'));
 router.post('/', validate(createAdvanceSchema), createAdvance);
 router.put('/:id', validate(updateAdvanceSchema), updateAdvance);
 router.get('/employee/:employeeId', getEmployeeMonthlyAdvances);
+router.get('/month/all', getAllAdvancesForMonth);
 
 export default router;

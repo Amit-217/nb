@@ -15,7 +15,7 @@ import {
   refreshTokenController,
   forgotPasswordController,
   resendOtpController,
-  resetPasswordController,
+  resetPasswordController
 } from '../controllers/authController.js';
 
 const router = express.Router();
