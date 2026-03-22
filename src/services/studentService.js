@@ -6,7 +6,15 @@ import { generateStudentId } from '../utils/idGenerator.js';
 export const createStudentService = async (body) => {
     const { enquiryId, ...studentData } = body;
 
-    // 1. Generate unique custom ID like STU0001
+    // 1. Check email uniqueness before attempting to save
+    if (studentData.email) {
+        const emailExists = await Student.findOne({ email: studentData.email, isDeleted: false });
+        if (emailExists) {
+            throw new AppError('A student with this email already exists', 400);
+        }
+    }
+
+    // 2. Generate unique custom ID like STU0001
     const studentId = await generateStudentId();
 
     // 2. Build explicit student payload
@@ -74,6 +82,13 @@ export const getStudentByIdService = async (id) => {
 };
 
 export const updateStudentService = async (id, updateData) => {
+    if (updateData.email) {
+        const emailExists = await Student.findOne({ email: updateData.email, isDeleted: false, _id: { $ne: id } });
+        if (emailExists) {
+            throw new AppError('A student with this email already exists', 400);
+        }
+    }
+
     const student = await Student.findOneAndUpdate(
         { _id: id, isDeleted: false },
         updateData,
