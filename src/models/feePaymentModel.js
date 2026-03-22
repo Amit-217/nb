@@ -9,7 +9,7 @@ const feePaymentSchema = new mongoose.Schema(
         },
         installmentNo: {
             type: Number,
-            enum: [1, 2],
+            enum: [1, 2, 3, 4],
             required: true
         },
         amount: {

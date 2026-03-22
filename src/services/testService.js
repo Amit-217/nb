@@ -58,13 +58,15 @@ export const addQuestionService = async (testId, body) => {
 
     if (body.type === 'PASSAGE') {
         if (body.passageId) {
-            // Link to existing passage — copy passageText from first question in that group
+            // Link to existing passage — copy passage fields from first question in that group
             const existingQ = await Question.findOne({ testId, passageId: body.passageId });
             if (!existingQ) throw new AppError('Passage not found for this test', 404);
             body.passageText = existingQ.passageText;
+            body.passageName = existingQ.passageName;
         } else {
             // New passage — generate a unique passageId
             if (!body.passageText) throw new AppError('passageText is required for a new passage', 400);
+            if (!body.passageName) throw new AppError('passageName is required for a new passage', 400);
             body.passageId = `PASS-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
         }
     }
@@ -91,7 +93,12 @@ export const getPassagesService = async (testId) => {
         if (!seen.has(q.passageId)) {
             seen.add(q.passageId);
             const count = passageQuestions.filter(pq => pq.passageId === q.passageId).length;
-            passages.push({ passageId: q.passageId, passageText: q.passageText, questionCount: count });
+            passages.push({
+                passageId: q.passageId,
+                passageName: q.passageName || `Passage ${passages.length + 1}`,
+                passageText: q.passageText,
+                questionCount: count
+            });
         }
     }
     return passages;

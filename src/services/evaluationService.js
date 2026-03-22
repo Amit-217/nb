@@ -83,8 +83,8 @@ export const submitTestService = async (identifier, studentId, answers) => {
         }
     });
 
-    const percentage = (score / test.totalMarks) * 100;
-    const result = score >= test.passingMarks ? 'PASS' : 'FAIL';
+    const percentage = (correctCount / questions.length) * 100;
+    const result = percentage >= test.passingPercentage ? 'PASS' : 'FAIL';
 
     attempt.answers = answers;
     attempt.score = score;
@@ -126,7 +126,8 @@ export const recordOfflineScoreService = async (testId, studentId, score) => {
         throw new AppError(`Score (${score}) cannot exceed total marks (${test.totalMarks}).`, 400);
     }
 
-    const result = score >= test.passingMarks ? 'PASS' : 'FAIL';
+    const percentage = (score / test.totalMarks) * 100;
+    const result = percentage >= test.passingPercentage ? 'PASS' : 'FAIL';
 
     // 4. Create direct submission (no questions involved)
     const attempt = await TestAttempt.create({
@@ -134,6 +135,7 @@ export const recordOfflineScoreService = async (testId, studentId, score) => {
         studentId,
         answers: [],
         score,
+        percentage,
         result,
         startedAt: new Date(),
         submittedAt: new Date()

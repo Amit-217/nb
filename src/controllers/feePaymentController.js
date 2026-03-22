@@ -20,3 +20,13 @@ export const payFee = catchAsync(async (req, res, next) => {
         data: payment
     });
 });
+
+export const payRemainingFee = catchAsync(async (req, res, next) => {
+    const payment = await feePaymentService.payRemainingFeeService(req.params.admissionId, req.body);
+
+    res.status(201).json({
+        success: true,
+        message: "Remaining fee payment recorded successfully",
+        data: payment
+    });
+});

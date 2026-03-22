@@ -19,6 +19,12 @@ const questionSchema = new mongoose.Schema(
             default: null
         },
 
+        passageName: {
+            type: String,
+            trim: true,
+            default: null
+        },
+
         questionText: {
             type: String,
             required: true,
@@ -59,8 +65,12 @@ questionSchema.pre("save", function (next) {
     if (this.type === "PASSAGE" && !this.passageText) {
         return next(new Error("passageText is required for PASSAGE type questions"));
     }
+    if (this.type === "PASSAGE" && !this.passageName) {
+        return next(new Error("passageName is required for PASSAGE type questions"));
+    }
     if (this.type === "MCQ") {
         this.passageText = null;
+        this.passageName = null;
         this.passageId = null;
     }
     next();
