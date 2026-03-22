@@ -10,7 +10,7 @@ export const createTestSchema = z.object({
         passingPercentage: z.number({ required_error: 'Passing percentage is required' }).min(1).max(100).default(40),
         mode: z.enum(['Online', 'Offline'], { required_error: 'Mode must be Online or Offline' }),
     }).refine((data) => data.passingMarks <= data.totalMarks, {
-            }).refine((data) => !data.passingMarks || data.passingMarks <= data.totalMarks, {
+    }).refine((data) => !data.passingMarks || data.passingMarks <= data.totalMarks, {
         message: 'Passing marks cannot exceed total marks',
         path: ['passingMarks']
     })
