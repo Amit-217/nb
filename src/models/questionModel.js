@@ -19,6 +19,12 @@ const questionSchema = new mongoose.Schema(
             default: null
         },
 
+        passageName: {
+            type: String,
+            trim: true,
+            default: null
+        },
+
         questionText: {
             type: String,
             required: true,
@@ -43,6 +49,12 @@ const questionSchema = new mongoose.Schema(
             type: Number,
             default: 1,
             min: 1
+        },
+
+        // Groups multiple questions under the same passage
+        passageId: {
+            type: String,
+            default: null
         }
     },
     { timestamps: true }
@@ -53,8 +65,13 @@ questionSchema.pre("save", function (next) {
     if (this.type === "PASSAGE" && !this.passageText) {
         return next(new Error("passageText is required for PASSAGE type questions"));
     }
-    if (this.type === "MCQ" && this.passageText) {
-        this.passageText = null; // enforce null for MCQ
+    if (this.type === "PASSAGE" && !this.passageName) {
+        return next(new Error("passageName is required for PASSAGE type questions"));
+    }
+    if (this.type === "MCQ") {
+        this.passageText = null;
+        this.passageName = null;
+        this.passageId = null;
     }
     next();
 });

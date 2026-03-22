@@ -34,8 +34,17 @@ const testSchema = new mongoose.Schema(
 
         passingMarks: {
             type: Number,
+            required: false,
+            min: 1,
+            default: null
+        },
+
+        passingPercentage: {
+            type: Number,
             required: true,
-            min: 1
+            min: 1,
+            max: 100,
+            default: 40
         },
 
         mode: {

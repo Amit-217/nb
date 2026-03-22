@@ -22,6 +22,7 @@ router.put('/:id', validate(updateTestSchema), adminTestController.updateTest);
 // ── Question Management ────────────────────────────
 router.post('/:id/questions', validate(addQuestionSchema), adminTestController.addQuestion);
 router.get('/:id/questions', adminTestController.getQuestions);
+router.get('/:id/passages', adminTestController.getPassages);
 router.get('/:id/analytics', adminTestController.getFacultyAnalytics);
 router.get('/:id/results', adminTestController.getTestResults);
 

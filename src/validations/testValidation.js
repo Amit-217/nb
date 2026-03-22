@@ -6,9 +6,11 @@ export const createTestSchema = z.object({
         batchId: z.string({ required_error: 'Batch ID is required' }),
         durationMinutes: z.number({ required_error: 'Duration is required' }).min(1, 'Duration must be at least 1 minute'),
         totalMarks: z.number({ required_error: 'Total marks is required' }).min(1),
-        passingMarks: z.number({ required_error: 'Passing marks is required' }).min(1),
+        passingMarks: z.number().min(1).optional().nullable(),
+        passingPercentage: z.number({ required_error: 'Passing percentage is required' }).min(1).max(100).default(40),
         mode: z.enum(['Online', 'Offline'], { required_error: 'Mode must be Online or Offline' }),
     }).refine((data) => data.passingMarks <= data.totalMarks, {
+    }).refine((data) => !data.passingMarks || data.passingMarks <= data.totalMarks, {
         message: 'Passing marks cannot exceed total marks',
         path: ['passingMarks']
     })
@@ -20,6 +22,7 @@ export const updateTestSchema = z.object({
         durationMinutes: z.number().min(1).optional(),
         totalMarks: z.number().min(1).optional(),
         passingMarks: z.number().min(1).optional(),
+        passingPercentage: z.number().min(1).max(100).optional(),
         isActive: z.boolean().optional(),
     })
 });
@@ -27,15 +30,22 @@ export const updateTestSchema = z.object({
 export const addQuestionSchema = z.object({
     body: z.object({
         type: z.enum(['MCQ', 'PASSAGE'], { required_error: 'Question type required' }),
+        passageName: z.string().trim().optional().nullable(),
         passageText: z.string().optional().nullable(),
+        passageId: z.string().optional().nullable(),
         questionText: z.string({ required_error: 'Question text is required' }).trim().min(1),
         options: z.array(z.string()).length(4, 'Exactly 4 options are required'),
         correctOption: z.number({ required_error: 'Correct option is required' }).min(0).max(3),
         marks: z.number().min(1).optional().default(1),
     }).refine((data) => {
-        if (data.type === 'PASSAGE' && !data.passageText) return false;
+        // passageText required only when creating a NEW passage (no passageId provided)
+        if (data.type === 'PASSAGE' && !data.passageId && !data.passageText) return false;
         return true;
-    }, { message: 'passageText is required for PASSAGE type', path: ['passageText'] })
+    }, { message: 'passageText is required when creating a new passage', path: ['passageText'] })
+        .refine((data) => {
+            if (data.type === 'PASSAGE' && !data.passageId && !data.passageName) return false;
+            return true;
+        }, { message: 'passageName is required when creating a new passage', path: ['passageName'] })
 });
 
 export const submitTestSchema = z.object({

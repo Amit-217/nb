@@ -33,8 +33,11 @@ export const startTestService = async (identifier, studentId) => {
         throw new AppError('This is an offline test. Please contact your instructor.', 400);
     }
 
-    // 2. Create or reuse attempt record (allow re-entry within exam window)
+    // 2. Block students who have already submitted
     const existingAttempt = await TestAttempt.findOne({ testId, studentId });
+    if (existingAttempt && existingAttempt.submittedAt) {
+        throw new AppError('You have already completed this exam. Each student can only attempt the exam once.', 400);
+    }
     if (!existingAttempt) {
         await TestAttempt.create({ testId, studentId, startedAt: new Date() });
     }
@@ -80,8 +83,8 @@ export const submitTestService = async (identifier, studentId, answers) => {
         }
     });
 
-    const percentage = (score / test.totalMarks) * 100;
-    const result = score >= test.passingMarks ? 'PASS' : 'FAIL';
+    const percentage = (correctCount / questions.length) * 100;
+    const result = percentage >= test.passingPercentage ? 'PASS' : 'FAIL';
 
     attempt.answers = answers;
     attempt.score = score;
@@ -123,7 +126,8 @@ export const recordOfflineScoreService = async (testId, studentId, score) => {
         throw new AppError(`Score (${score}) cannot exceed total marks (${test.totalMarks}).`, 400);
     }
 
-    const result = score >= test.passingMarks ? 'PASS' : 'FAIL';
+    const percentage = (score / test.totalMarks) * 100;
+    const result = percentage >= test.passingPercentage ? 'PASS' : 'FAIL';
 
     // 4. Create direct submission (no questions involved)
     const attempt = await TestAttempt.create({
@@ -131,6 +135,7 @@ export const recordOfflineScoreService = async (testId, studentId, score) => {
         studentId,
         answers: [],
         score,
+        percentage,
         result,
         startedAt: new Date(),
         submittedAt: new Date()

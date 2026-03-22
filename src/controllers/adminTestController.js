@@ -31,6 +31,11 @@ export const getQuestions = catchAsync(async (req, res) => {
     res.status(200).json({ success: true, message: 'Questions fetched', data: questions });
 });
 
+export const getPassages = catchAsync(async (req, res) => {
+    const passages = await testService.getPassagesService(req.params.id);
+    res.status(200).json({ success: true, message: 'Passages fetched', data: passages });
+});
+
 // ─── OFFLINE SCORE RECORDING ─────────────────────────────────────────────
 
 export const recordOfflineScore = catchAsync(async (req, res) => {
