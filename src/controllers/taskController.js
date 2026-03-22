@@ -47,3 +47,10 @@ export const completeTask = catchAsync(async (req, res, next) => {
         data: task
     });
 });
+export const deleteTask = catchAsync(async (req, res, next) => {
+    await taskService.deleteTaskService(req.params.id);
+    res.status(200).json({
+        success: true,
+        message: 'Task deleted successfully'
+    });
+});

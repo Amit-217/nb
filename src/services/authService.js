@@ -18,7 +18,6 @@ import jwt from 'jsonwebtoken';
 
 export const loginService = async ({ email, password }) => {
   const user = await User.findOne({ email });
-
   if (!user) {
     throw new AppError('Invalid credentials.', 401);
   }
@@ -62,31 +61,48 @@ export const loginService = async ({ email, password }) => {
 };
 
 export const studentLoginService = async ({ email, password }) => {
-  const student = await Student.findOne({
-    email: email.trim().toLowerCase(),
-    isActive: true,
-    isDeleted: false,
-  });
-
-  if (!student || !student.examPassword) {
-    throw new AppError('Invalid credentials.', 401);
+  const student = await Student.findOne({ email });
+  if (!student) {
+    throw new AppError('Invalid student credentials.', 401);
   }
-
-  const isMatch = await bcrypt.compare(password, student.examPassword);
-  if (!isMatch) {
-    throw new AppError('Invalid credentials.', 401);
+  
+  if (!student.isActive) throw new AppError('Student account is inactive.', 403);
+  if (!student.dob) throw new AppError('Date of Birth is not set for this account. Contact admin.', 401);
+  
+  const dobString = new Date(student.dob).toISOString().split('T')[0];
+  let providedDateStr = password;
+  
+  try {
+    if (!isNaN(Date.parse(password))) {
+       providedDateStr = new Date(password).toISOString().split('T')[0];
+    }
+  } catch (e) {
+    // Fallback
   }
-
-  const accessToken = generateAccessToken({
-    _id: student._id,
-    role: 'STUDENT',
+  
+  if (dobString !== providedDateStr && dobString !== password) {
+      throw new AppError('Invalid student credentials.', 401);
+  }
+  
+  const studentObj = { _id: student._id, role: 'STUDENT' };
+  const accessToken = generateAccessToken(studentObj);
+  const refreshToken = generateRefreshToken(studentObj);
+  
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 7);
+  
+  await RefreshToken.create({
+    userId: student._id,
+    token: refreshToken,
+    expiresAt,
   });
 
   return {
     accessToken,
+    refreshToken,
     user: {
       id: student._id,
-      studentId: student.studentId,
+      empId: student.studentId,
       name: student.fullName,
       email: student.email,
       role: 'STUDENT',

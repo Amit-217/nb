@@ -1,7 +1,8 @@
 import {
     createAdvanceService,
     updateAdvanceService,
-    getEmployeeMonthlyAdvancesService
+    getEmployeeMonthlyAdvancesService,
+    getAllAdvancesForMonthService
 } from '../services/advanceService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -43,4 +44,11 @@ export const getEmployeeMonthlyAdvances = catchAsync(async (req, res) => {
         message: "Monthly advances fetched successfully",
         data
     });
+});
+
+export const getAllAdvancesForMonth = catchAsync(async (req, res) => {
+    const { month } = req.query;
+    if (!month) throw new AppError("Month is required", 400);
+    const data = await getAllAdvancesForMonthService(month);
+    return res.json({ success: true, data });
 });
