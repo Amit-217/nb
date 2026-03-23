@@ -14,3 +14,4 @@
 2026-03-21 21:53:37 [error]: CRITICAL ERROR 💥: exportAttendanceToCSVService is not defined
 2026-03-21 21:53:42 [error]: CRITICAL ERROR 💥: exportAttendanceToCSVService is not defined
 >>>>>>> 06ee08c (attendance update)
+2026-03-23 07:33:22 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net
