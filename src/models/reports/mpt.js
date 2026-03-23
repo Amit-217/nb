@@ -27,6 +27,13 @@ const observationSchema = new mongoose.Schema({
 
 const magneticParticleSchema = new mongoose.Schema({
 
+
+  customerId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Customer",
+  required: true
+  },
+  reportType:{type:String,default:"MPT"},
   reportNo: { type: String, required: true },
 
   // 🟢 JOB DETAILS

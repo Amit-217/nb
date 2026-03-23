@@ -15,6 +15,12 @@ const scanningRowSchema = new mongoose.Schema({
 }, { _id: false });
 
 const vsscUtSchema = new mongoose.Schema({
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    required: true
+    },
+    reportType:{type:String,default:"VSSCUT"},
 
   reportNo: { type: String, required: true },
 

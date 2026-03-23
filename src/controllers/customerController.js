@@ -5,7 +5,6 @@ import {
     getCustomerByIdService,
     updateCustomerService,
     deleteCustomerService,
-    getCustomerWorkOrdersService
 } from "../services/customerService.js";
 
 export const createCustomer = catchAsync(async (req, res) => {
@@ -54,12 +53,5 @@ export const deleteCustomer = catchAsync(async (req, res) => {
     });
 });
 
-export const getCustomerWorkOrders = catchAsync(async (req, res) => {
-    const result = await getCustomerWorkOrdersService(req.params.id, req.query);
-    return res.json({
-        success: true,
-        message: "Customer work orders fetched successfully",
-        data: result.workOrders,
-        pagination: result.pagination
-    });
-});
+
+

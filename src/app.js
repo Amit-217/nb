@@ -21,8 +21,10 @@ import adminTestRoutes from './routes/adminTestRoute.js';
 import studentTestRoutes from './routes/studentTestRoute.js';
 import dashboardRoutes from './routes/dashboardRoute.js';
 import customerRoutes from './routes/customerRoute.js';
-import serviceCategoryRoutes from './routes/serviceCategoryRoute.js';
-import workOrderRoutes from './routes/workOrderRoute.js';
+import mptRoutes from './routes/reports/mptRoutes.js';
+import ptRoutes from './routes/reports/ptRoutes.js';
+import utRoutes from './routes/reports/utRoutes.js';
+import vsscUtRoutes from './routes/reports/vsscUtRoutes.js';
 import AppError from './utils/AppError.js';
 import { authLimiter } from './middleware/rateLimitMiddleware.js';
 
@@ -57,8 +59,10 @@ app.use('/api/tests', studentTestRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/tasks', taskUpdateRoutes);
 app.use('/api/customers', customerRoutes);
-app.use('/api/service-categories', serviceCategoryRoutes);
-app.use('/api/work-orders', workOrderRoutes);
+app.use('/api/reports/mpt', mptRoutes);
+app.use('/api/reports/pt', ptRoutes);
+app.use('/api/reports/ut', utRoutes);
+app.use('/api/reports/vssc-ut', vsscUtRoutes);
 
 // Catch unhandled routes
 app.all('*', (req, res, next) => {

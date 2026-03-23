@@ -10,7 +10,6 @@ import {
     getCustomerById,
     updateCustomer,
     deleteCustomer,
-    getCustomerWorkOrders
 } from "../controllers/customerController.js";
 import { auth } from "../middleware/authMiddleware.js";
 
@@ -23,6 +22,5 @@ router.get("/", getAllCustomers);
 router.get("/:id", getCustomerById);
 router.put("/:id", validate(updateCustomerSchema), updateCustomer);
 router.delete("/:id", deleteCustomer);
-router.get("/:id/work-orders", getCustomerWorkOrders);
 
 export default router;

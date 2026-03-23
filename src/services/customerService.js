@@ -1,5 +1,4 @@
 import Customer from "../models/customerModel.js";
-import WorkOrder from "../models/workOrderModel.js";
 import AppError from "../utils/AppError.js";
 
 export const createCustomerService = async (body) => {
@@ -60,12 +59,6 @@ export const updateCustomerService = async (customerId, body) => {
 };
 
 export const deleteCustomerService = async (customerId) => {
-    // Prevent deletion if work orders exist
-    const hasWorkOrders = await WorkOrder.exists({ customerId, isDeleted: false });
-    if (hasWorkOrders) {
-        throw new AppError("Cannot delete customer because they have existing work orders.", 400);
-    }
-
     const customer = await Customer.findOneAndUpdate(
         { _id: customerId, isDeleted: false },
         { isDeleted: true },
@@ -78,33 +71,4 @@ export const deleteCustomerService = async (customerId) => {
     return customer;
 };
 
-export const getCustomerWorkOrdersService = async (customerId, query = {}) => {
-    const { page = 1, limit = 10 } = query;
 
-    const customerExists = await Customer.exists({ _id: customerId, isDeleted: false });
-    if (!customerExists) {
-        throw new AppError("Customer not found", 404);
-    }
-
-    const filter = { customerId, isDeleted: false };
-    const skip = (page - 1) * limit;
-
-    const [data, total] = await Promise.all([
-        WorkOrder.find(filter)
-            .populate("serviceCategoryId", "name code")
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(Number(limit)),
-        WorkOrder.countDocuments(filter)
-    ]);
-
-    return {
-        workOrders: data,
-        pagination: {
-            total,
-            page: Number(page),
-            limit: Number(limit),
-            totalPages: Math.ceil(total / limit)
-        }
-    };
-};
