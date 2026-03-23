@@ -1,0 +1,72 @@
+import VSSCUtReport from "../../models/reports/vssc_ut.js";
+import AppError from "../../utils/AppError.js";
+
+export const createVSSCUtReportService = async (body) => {
+    const report = await VSSCUtReport.create(body);
+    return report;
+};
+
+export const getAllVSSCUtReportsService = async (query = {}) => {
+    const { page = 1, limit = 10, search, customerId, status } = query;
+    const filter = {};
+    
+    if (customerId) filter.customerId = customerId;
+    if (status) filter.status = status;
+
+    if (search) {
+        filter.$or = [
+            { reportNo: { $regex: search, $options: "i" } },
+            { jobDescription: { $regex: search, $options: "i" } },
+            { customer: { $regex: search, $options: "i" } },
+            { weldJointNo: { $regex: search, $options: "i" } }
+        ];
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+        VSSCUtReport.find(filter)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(Number(limit)),
+        VSSCUtReport.countDocuments(filter)
+    ]);
+
+    return {
+        reports: data,
+        pagination: {
+            total,
+            page: Number(page),
+            limit: Number(limit),
+            totalPages: Math.ceil(total / limit)
+        }
+    };
+};
+
+export const getVSSCUtReportByIdService = async (reportId) => {
+    const report = await VSSCUtReport.findById(reportId).populate("customerId");
+    if (!report) {
+        throw new AppError("VSSC UT Report not found", 404);
+    }
+    return report;
+};
+
+export const updateVSSCUtReportService = async (reportId, body) => {
+    const report = await VSSCUtReport.findByIdAndUpdate(
+        reportId,
+        body,
+        { new: true, runValidators: true }
+    );
+    if (!report) {
+        throw new AppError("VSSC UT Report not found", 404);
+    }
+    return report;
+};
+
+export const deleteVSSCUtReportService = async (reportId) => {
+    const report = await VSSCUtReport.findByIdAndDelete(reportId);
+    if (!report) {
+        throw new AppError("VSSC UT Report not found", 404);
+    }
+    return report;
+};
