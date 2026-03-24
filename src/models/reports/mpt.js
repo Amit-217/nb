@@ -53,10 +53,7 @@ const magneticParticleSchema = new mongoose.Schema({
 
     material: { type: String },
 
-    extentOfExamination: {
-      type: String,
-      enum: ["10%", "100%", "To the maximum extent possible", "Custom"]
-    },
+    extentOfExamination: { type: String },
 
     thickness: { type: String },
 
@@ -80,10 +77,7 @@ const magneticParticleSchema = new mongoose.Schema({
       enum: ["Yoke"]
     },
     srNo: { type: String },
-    make: {
-      type: String,
-      enum: ["EECI", "Ferrochem", "Custom"]
-    },
+    make: { type: String },
     calibrationDue: { type: Date },
     yokeSpacing: { type: String },
     pieGaugeCalibration: {
@@ -95,18 +89,12 @@ const magneticParticleSchema = new mongoose.Schema({
   // 🟢 MEDIUM DETAILS
   mediumDetails: {
     blackInk: {
-      manufacturer: {
-        type: String,
-        enum: ["Pradeep", "Dyeglo", "Ferrochem", "MR Chem", "Magnaflux", "Custom"]
-      },
+      manufacturer: { type: String },
       batchNo: { type: String },
       expiryDate: { type: String }
     },
     whiteContrast: {
-      manufacturer: {
-        type: String,
-        enum: ["Pradeep", "Dyeglo", "Ferrochem", "MR Chem", "Magnaflux", "Custom"]
-      },
+      manufacturer: { type: String },
       batchNo: { type: String },
       expiryDate: { type: String }
     }
@@ -131,10 +119,7 @@ const magneticParticleSchema = new mongoose.Schema({
       type: String,
       enum: ["Wet Continuous", "Dry Continuous", "Wet Residual", "Dry Residual"]
     },
-    bathConcentration: {
-      type: String,
-      enum: ["Ready Bath", "Custom"]
-    },
+    bathConcentration: { type: String },
     demagnetization: {
       type: String,
       enum: ["Done", "N/A"]
@@ -145,10 +130,7 @@ const magneticParticleSchema = new mongoose.Schema({
     },
     gaussMeterReading: { type: String },
     current: { type: String },
-    currentType: {
-      type: String,
-      enum: ["AC", "DC", "HWDC", "Custom"]
-    },
+    currentType: { type: String },
     postCleaning: {
       type: String,
       enum: ["Done"]

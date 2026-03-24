@@ -76,3 +76,19 @@ export const generateAdmissionId = async () => {
   const padded = String(seq).padStart(3, '0');
   return `ADM/${year}/${padded}`;
 };
+
+/**
+ * Generate Quotation No like QUO0001
+ */
+export const generateQuotationNo = async () => {
+  const seq = await getNextSequence('QUO');
+  return `QUO${String(seq).padStart(4, '0')}`;
+};
+
+/**
+ * Generate Invoice No like INV0001
+ */
+export const generateInvoiceNo = async () => {
+  const seq = await getNextSequence('INV');
+  return `INV${String(seq).padStart(4, '0')}`;
+};
