@@ -177,95 +177,95 @@ export const getEmployeeMonthlyAttendanceService = async (employeeId, monthStrin
     return attendances;
 };
 
-export const exportAttendanceToCSVService = async (monthString) => {
+export const exportAttendanceToCSVService = async (param) => {
     try {
-        const [year, month] = monthString.split('-').map(Number);
-        const startDate = new Date(Date.UTC(year, month - 1, 1));
-        const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-        const daysInMonth = new Date(year, month, 0).getDate();
+        const isDaily = param.split('-').length === 3;
+        const allEmployees = await User.find({ isActive: true }).select('name empId role email mobile');
 
-        // 1. Fetch All Attendance for the month
-        const attendances = await OfficeAttendance.find({
-            date: { $gte: startDate, $lte: endDate }
-        }).populate('employeeId', 'name empId email mobile role');
+        if (isDaily) {
+            // --- DAILY EXPORT ---
+            const targetDate = new Date(param);
+            targetDate.setUTCHours(0,0,0,0);
+            const endOfDay = new Date(targetDate);
+            endOfDay.setUTCHours(23, 59, 59, 999);
 
-        console.log(`[CSV EXPORT] Month: ${monthString}, Records Found: ${attendances.length}`);
+            const attendances = await OfficeAttendance.find({
+                date: { $gte: targetDate, $lte: endOfDay }
+            }).populate('markedBy', 'name');
 
-        // 1. Report Header
-        let csv = `NIIT NDT - ATTENDANCE REPORT\n`;
-        csv += `Month: ${monthString}, Records Found: ${attendances.length}, Generated On: ${new Date().toUTCString()}\n\n`;
+            // Quick lookup map
+            const attMap = new Map();
+            attendances.forEach(a => {
+                if (a.employeeId) attMap.set(a.employeeId.toString(), a);
+            });
 
-        // 2. CSV Table Header
-        let header = 'Employee Name,Employee ID,Role,Email,Mobile';
-        for (let i = 1; i <= daysInMonth; i++) {
-            header += `,${i}`;
-        }
-        header += ',Total Days,Present,Absent,Half Day,Leave,Holiday,Working Days,Payable Days\n';
-        csv += header;
+            let csv = `\uFEFFNIIT NDT - DAILY ATTENDANCE REPORT\n`;
+            csv += `Date: ${param}, Generated On: ${new Date().toLocaleString()}\n\n`;
+            csv += 'Employee Name,Employee ID,Role,Status,Marked By\n';
 
-        // 3. Employee Rows
-        let rows = '';
-        let grandT = { P: 0, A: 0, H: 0, L: 0, O: 0, W: 0, Pay: 0 };
+            allEmployees.forEach(emp => {
+                const att = attMap.get(emp._id.toString());
+                const status = att ? att.status : 'NOT MARKED';
+                const marker = att?.markedBy?.name || '-';
+                csv += `"${emp.name || ''}","${emp.empId || ''}","${emp.role || ''}","${status}","${marker}"\n`;
+            });
 
-        // Fetching all employees who are active (default)
-        const employeesWithInfo = await User.find({ isActive: true }).select('name empId role email mobile');
+            return csv;
 
-        employeesWithInfo.forEach(emp => {
-            let row = `"${emp.name || ''}","${emp.empId || ''}","${emp.role || ''}","${emp.email || ''}","${emp.mobile || ''}"`;
-            let stats = { P: 0, A: 0, H: 0, L: 0, O: 0 };
+        } else {
+            // --- MONTHLY EXPORT ---
+            const [year, month] = param.split('-').map(Number);
+            const startDate = new Date(Date.UTC(year, month - 1, 1));
+            const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+            const daysInMonth = new Date(year, month, 0).getDate();
 
-            for (let day = 1; day <= daysInMonth; day++) {
-                const att = attendances.find(a => {
-                    if (!a.date || !a.employeeId) return false;
-                    const aDate = new Date(a.date);
-                    return (
-                        a.employeeId._id.toString() === emp._id.toString() && 
-                        aDate.getUTCDate() === day &&
-                        (aDate.getUTCMonth() + 1) === month &&
-                        aDate.getUTCFullYear() === year
-                    );
-                });
+            const attendances = await OfficeAttendance.find({
+                date: { $gte: startDate, $lte: endDate }
+            });
 
-                if (att) {
-                    const statusChar = att.status === 'HALF_DAY' ? 'H' : att.status.charAt(0);
-                    row += `,${statusChar}`;
-                    if (att.status === 'PRESENT') stats.P++;
-                    else if (att.status === 'HALF_DAY') stats.H++;
-                    else if (att.status === 'ABSENT') stats.A++;
-                    else if (att.status === 'LEAVE') stats.L++;
-                    else if (att.status === 'HOLIDAY') stats.O++;
-                } else {
-                    row += ',-';
+            // Optimized Lookup: Map[empId][day]
+            const attMap = new Map();
+            attendances.forEach(a => {
+                if (!a.employeeId) return;
+                const eid = a.employeeId.toString();
+                if (!attMap.has(eid)) attMap.set(eid, new Map());
+                const day = new Date(a.date).getUTCDate();
+                attMap.get(eid).set(day, a.status);
+            });
+
+            let csv = `\uFEFFNIIT NDT - ATTENDANCE REPORT (MONTHLY)\n`;
+            csv += `Month: ${param}, Generated On: ${new Date().toLocaleString()}\n\n`;
+
+            let header = 'Employee Name,Employee ID,Role,Email,Mobile';
+            for (let i = 1; i <= daysInMonth; i++) header += `,${i}`;
+            header += ',Total Days,Present,Absent,Leave,Holiday,Working Days,Payable Days\n';
+            csv += header;
+
+            allEmployees.forEach(emp => {
+                let row = `"${emp.name || ''}","${emp.empId || ''}","${emp.role || ''}","${emp.email || ''}","${emp.mobile || ''}"`;
+                let stats = { PRESENT: 0, ABSENT: 0, LEAVE: 0, HOLIDAY: 0 };
+                const empAtts = attMap.get(emp._id.toString());
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const status = empAtts ? empAtts.get(day) : null;
+                    if (status) {
+                        row += `,${status.charAt(0)}`;
+                        stats[status] = (stats[status] || 0) + 1;
+                    } else {
+                        row += ',-';
+                    }
                 }
-            }
-            const workingDays = stats.P + (stats.H * 0.5);
-            const payableDays = workingDays + stats.L + stats.O;
+                const workingDays = stats.PRESENT;
+                const payableDays = workingDays + stats.LEAVE + stats.HOLIDAY;
+                row += `,${daysInMonth},${stats.PRESENT},${stats.ABSENT},${stats.LEAVE},${stats.HOLIDAY},${workingDays},${payableDays}\n`;
+                csv += row;
+            });
 
-            row += `,${daysInMonth},${stats.P},${stats.A},${stats.H},${stats.L},${stats.O},${workingDays},${payableDays}\n`;
-            rows += row;
-
-            grandT.P += stats.P;
-            grandT.A += stats.A;
-            grandT.H += stats.H;
-            grandT.L += stats.L;
-            grandT.O += stats.O;
-            grandT.W += workingDays;
-            grandT.Pay += payableDays;
-        });
-        csv += rows;
-
-        // 4. Grand Totals Row
-        let footer = `\n"TOTAL (CORP)",,,,,`;
-        for (let i = 1; i < daysInMonth; i++) footer += ',';
-        footer += `,Sum,${grandT.P},${grandT.A},${grandT.H},${grandT.L},${grandT.O},${grandT.W},${grandT.Pay}\n`;
-        csv += footer;
-
-        // 5. Legend
-        csv += `\nLEGEND: P=Present; A=Absent; H=Half Day (0.5); L=Leave; O=Holiday; -=Not Marked\n`;
-
-        return csv;
+            csv += `\nLEGEND: P=Present; A=Absent; L=Leave; O=Holiday; -=Not Marked\n`;
+            return csv;
+        }
     } catch (err) {
         console.error("[CSV EXPORT ERROR]:", err);
-        return "ERROR,GENERATING,CSV\nCheck,Backend,Logs";
+        throw err; // Let the controller catch and send AppError
     }
 };

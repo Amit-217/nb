@@ -2,7 +2,8 @@ import {
     generateSalaryService,
     getEmployeeSalaryRecordService,
     getAllSalaryRecordsForMonthService,
-    bulkPaySalaryService
+    bulkPaySalaryService,
+    deleteSalaryRecordService
 } from '../services/salaryRecordService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -44,5 +45,15 @@ export const getAllSalaryRecordsForMonth = catchAsync(async (req, res) => {
         success: true,
         message: "Monthly salary records fetched successfully",
         data
+    });
+});
+
+export const testRecord = catchAsync(async (req, res) => res.json({ success: true, message: "Server is alive" }));
+export const deleteSalaryRecord = catchAsync(async (req, res) => {
+    const { id } = req.params;
+    await deleteSalaryRecordService(id);
+    return res.json({
+        success: true,
+        message: "Salary record deleted successfully",
     });
 });
