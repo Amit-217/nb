@@ -1,132 +1,73 @@
 import mongoose from "mongoose";
 
+const calibPointSchema = new mongoose.Schema({
+  range: { type: String },
+  point1: { type: String },
+  point2: { type: String },
+  point3: { type: String },
+  refDb: { type: String }
+}, { _id: false });
+
 const observationSchema = new mongoose.Schema({
   srNo: { type: Number },
-
   jobDescription: { type: String },
-
   drawingOrJointNo: { type: String },
-
   size: { type: String },
-
   quantity: { type: Number },
-
-  evaluation: {
-    type: String,
-    enum: ["No relevant Indication Found", "Relevant Indication Found"]
-  },
-
-  result: {
-    type: String,
-    enum: ["Accepted", "Not Accepted"]
-  },
-
+  evaluation: { type: String },
+  result: { type: String },
   remark: { type: String }
-
 }, { _id: false });
 
 const searchUnitSchema = new mongoose.Schema({
-  searchUnit: { type: String },
-
   model: { type: String },
-
   angle: { type: String },
-
   srNo: { type: String },
-
-  crystalSize: {
-    type: String,
-    enum: ["8x9 mm", "20x22 mm", "Ø10 mm", "Ø24 mm"]
-  },
-
-  waveMode: {
-    type: String,
-    enum: ["Shear", "Longitudinal"]
-  },
-
-  frequency: {
-    type: String,
-    enum: ["2 MHz", "4 MHz"]
-  }
-
+  crystalSize: { type: String },
+  waveMode: { type: String },
+  frequency: { type: String }
 }, { _id: false });
 
 const ultrasonicSchema = new mongoose.Schema({
 
-customerId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Customer",
-  required: true
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    required: true
   },
-  reportType:{type:String,default:"UT"},
+  reportType: { type: String, default: "UT" },
 
   reportNo: { type: String, required: true },
 
   // 🟢 JOB DETAILS
   jobDetails: {
     customer: { type: String },
-
     client: { type: String },
-
     reportDate: { type: Date },
-
     project: { type: String },
-
     inspectionDate: { type: Date },
-
+    inspectionEndDate: { type: Date },
     referenceStd: { type: String },
-
     inspectionTime: { type: String },
-
     acceptanceCriteria: { type: String },
-
     material: { type: String },
-
-    stageOfInspection: {
-      type: String,
-      enum: ["After welding", "As Casting", "As Rolled", "As Forged"]
-    },
-
+    stageOfInspection: { type: String },
     thickness: { type: String },
-
-    extentOfExamination: {
-      type: String,
-      enum: ["10%", "100%", "To the maximum extent possible", "Custom"]
-    },
-
+    extentOfExamination: { type: String },
     surfaceCondition: { type: String },
-
-    typeOfJoint: {
-      type: String,
-      enum: ["Butt", "Corner", "T Joint", "NA"]
-    },
-
-    surfaceTemperature: { type: String }
+    typeOfJoint: { type: String },
+    surfaceTemperature: { type: String },
+    weldingProcess: { type: String }
   },
 
   // 🟢 EQUIPMENT DETAILS
   equipmentDetails: {
-    equipmentType: {
-      type: String,
-      },
-
+    equipmentType: { type: String },
     srNo: { type: String },
-
-    make: {
-      type: String,
-       },
-
-    calibrationDue: { type: Date },
-
-    couplant: {
-      type: String,
-      enum: ["Water", "Oil", "Oil+ Grease", "Starch"]
-    },
-
-    basicCalibrationBlock: {
-      type: String,
-      enum: ["IIW V1", "IIW V2"]
-    }
+    make: { type: String },
+    calibrationDue: { type: String },
+    couplant: { type: String },
+    basicCalibrationBlock: { type: String }
   },
 
   // 🟢 SEARCH UNIT DETAILS (MULTIPLE)
@@ -137,34 +78,19 @@ customerId: {
 
   // 🟢 TECHNIQUE DETAILS
   techniqueDetails: {
-
-    utMethod: {
-      type: String,
-      enum: ["Pulse Echo"]
-    },
-
-    referenceCalibrationBlock: {
-      type: String,
-    },
-
-    utCalibrationMethod: {
-      type: String,
-      enum: ["By DAC Method", "DGS Method", "Backwall Reduction Method"]
-    },
-
+    utMethod: { type: String },
+    referenceCalibrationBlock: { type: String },
+    utCalibrationMethod: { type: String },
     scanningDb: { type: String },
+    scanningSensitivity: { type: String }
+  },
 
-    scanningSensitivity: {
-      type: String,
-    },
-
-    angleProbeCalibration: {
-      range: { type: String },
-      firstPoint: { type: String },
-      secondPoint: { type: String },
-      thirdPoint: { type: String },
-      refDb: { type: String }
-    }
+  // 🟢 ANGLE PROBE CALIBRATION (per-angle)
+  angleProbeCalibration: {
+    deg0: calibPointSchema,
+    deg45: calibPointSchema,
+    deg60: calibPointSchema,
+    deg70: calibPointSchema
   },
 
   // 🟢 OBSERVATIONS
@@ -175,23 +101,21 @@ customerId: {
 
   // 🟢 FINAL SECTION
   finalSection: {
-
     examinedBy: { type: String },
-
     customer: {
       name: { type: String },
+      designation: { type: String },
       signature: { type: String },
       idNo: { type: String },
       date: { type: Date }
     },
-
     clientOrTPI: {
       name: { type: String },
+      designation: { type: String },
       signature: { type: String },
       idNo: { type: String },
       date: { type: Date }
     },
-
     inspector: {
       type: [
         {

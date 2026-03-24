@@ -42,6 +42,7 @@ const magneticParticleSchema = new mongoose.Schema({
     client: { type: String },
     reportDate: { type: Date },
     inspectionDate: { type: Date },
+    inspectionEndDate: { type: Date },
     referenceStd: { type: String },
     acceptanceCriteria: { type: String },
     inspectionTime: { type: String },
