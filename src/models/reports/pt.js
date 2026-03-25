@@ -48,6 +48,8 @@ customerId: {
 
     inspectionDate: { type: Date },
 
+    inspectionEndDate: { type: Date },
+
     referenceStandard: { type: String },
 
     inspectionTime: { type: String },
@@ -132,20 +134,11 @@ customerId: {
 
     developingTime: { type: String },
 
-    lightEquipmentUsed: {
-      type: String,
-      enum: ["60 W Bulb", "NA"]
-    },
+    lightEquipmentUsed: { type: String },
 
-    postCleaning: {
-      type: String,
-      enum: ["Done"]
-    },
+    postCleaning: { type: String },
 
-    dryingTime: {
-      type: String,
-      enum: ["10 Min", "Custom", "NA"]
-    }
+    dryingTime: { type: String }
 
   },
 
@@ -162,6 +155,7 @@ customerId: {
 
     customer: {
       name: { type: String },
+      designation: { type: String },
       signature: { type: String },
       idNo: { type: String },
       date: { type: Date }
@@ -169,6 +163,7 @@ customerId: {
 
     clientOrTPI: {
       name: { type: String },
+      designation: { type: String },
       signature: { type: String },
       idNo: { type: String },
       date: { type: Date }
