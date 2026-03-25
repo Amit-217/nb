@@ -18,9 +18,15 @@ const studentSchema = new mongoose.Schema(
             required: true,
             match: /^[0-9]{10}$/
         },
+        dob: {
+            type: Date,
+            default: null
+        },
         email: {
             type: String,
-            default: null
+            default: null,
+            unique: true,
+            sparse: true,   // allows multiple null values without conflict
         },
         dob: {
             type: Date,
