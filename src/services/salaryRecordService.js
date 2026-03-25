@@ -7,7 +7,7 @@ import Advance from '../models/advanceModel.js';
 import AppError from '../utils/AppError.js';
 
 export const generateSalaryService = async (body, adminId) => {
-    const { employeeId, month } = body;
+    const { employeeId, month, note } = body;
 
     // 1. Validate Employee
     const employee = await User.findById(employeeId);
@@ -27,6 +27,17 @@ export const generateSalaryService = async (body, adminId) => {
     const startDate = new Date(Date.UTC(year, monthNum - 1, 1));
     const endDate = new Date(Date.UTC(year, monthNum, 0, 23, 59, 59, 999));
 
+    // 2.5 Ensure salary is not generated for future months and only at the end of the target month
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+
+    // Restriction: Salary for a month can ONLY be generated once that month is fully over.
+    // (i.e., on or after the 1st day of the next month)
+    if (year > currentYear || (year === currentYear && monthNum >= currentMonth)) {
+        throw new AppError('Salary for the current month can only be generated after the month is complete (from the 1st of the next month).', 400);
+    }
+
     // 3. Fetch Applicable Salary Config
     // Needs to be effective on or before the END of the target month
     const activeSalary = await SalaryConfig.findOne({
@@ -41,20 +52,14 @@ export const generateSalaryService = async (body, adminId) => {
     const baseSalary = activeSalary.monthlySalary;
     const perDaySalary = baseSalary / 30;
 
-    // 4. Calculate ABSENT and HALF_DAY days
+    // 4. Calculate ABSENT days
     const fullAbsent = await OfficeAttendance.countDocuments({
         employeeId,
         status: 'ABSENT',
         date: { $gte: startDate, $lte: endDate }
     });
 
-    const halfDays = await OfficeAttendance.countDocuments({
-        employeeId,
-        status: 'HALF_DAY',
-        date: { $gte: startDate, $lte: endDate }
-    });
-
-    const totalAbsentImpact = fullAbsent + (halfDays * 0.5);
+    const totalAbsentImpact = fullAbsent;
 
     // 5. Aggregate Overtime (Only APPROVED)
     const overtimeRecords = await Overtime.find({
@@ -95,7 +100,8 @@ export const generateSalaryService = async (body, adminId) => {
         netSalary,
         generatedBy: adminId,
         isLocked: true,
-        status: 'DRAFT'
+        status: 'DRAFT',
+        note: note || '',
     });
 
     // 10. Mark advances as repaid if salary is generated (or wait until PAID? Let's wait until PAID)
@@ -104,6 +110,8 @@ export const generateSalaryService = async (body, adminId) => {
 };
 
 export const bulkPaySalaryService = async (recordIds) => {
+    // Note: Generation is already restricted to end-of-month. 
+    // Payout can happen anytime once the record exists.
     const records = await SalaryRecord.find({ _id: { $in: recordIds }, status: 'DRAFT' });
     
     for (const record of records) {
@@ -147,4 +155,16 @@ export const getAllSalaryRecordsForMonthService = async (month) => {
         .sort({ createdAt: -1 });
 
     return records;
+};
+export const deleteSalaryRecordService = async (id) => {
+    const record = await SalaryRecord.findById(id);
+    if (!record) throw new AppError('Salary record not found', 404);
+
+    // If already PAID, maybe restrict deletion? 
+    // Usually, admins should be allowed to dev-correct records. 
+    // But if paid, it affects finances.
+    // For now, allow deletion but maybe warn in frontend.
+
+    await SalaryRecord.findByIdAndDelete(id);
+    return true;
 };

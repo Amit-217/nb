@@ -8,7 +8,8 @@ import {
     generateSalary,
     getEmployeeSalaryRecord,
     getAllSalaryRecordsForMonth,
-    bulkPaySalary
+    bulkPaySalary,
+    deleteSalaryRecord
 } from '../controllers/salaryRecordController.js';
 
 const router = express.Router();
@@ -16,6 +17,8 @@ const router = express.Router();
 // All routes require authentication and ADMIN/SUPER_ADMIN roles
 router.use(auth, authorize('ADMIN', 'SUPER_ADMIN'));
 
+router.get('/ping', (req, res) => res.send('Pong'));
+router.delete('/remove/:id', deleteSalaryRecord);
 router.post('/generate', validate(generateSalarySchema), generateSalary);
 router.post('/bulk-pay', bulkPaySalary);
 router.get('/:employeeId', getEmployeeSalaryRecord);

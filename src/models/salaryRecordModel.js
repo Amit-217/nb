@@ -76,6 +76,11 @@ const salaryRecordSchema = new Schema(
             enum: ['DRAFT', 'PAID'],
             default: 'DRAFT',
         },
+        
+        note: {
+            type: String,
+            default: '',
+        },
     },
     { timestamps: true }
 );

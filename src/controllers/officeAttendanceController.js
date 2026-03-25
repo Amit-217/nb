@@ -87,12 +87,13 @@ export const getMonthlyAttendanceBulk = catchAsync(async (req, res) => {
 });
 
 export const exportAttendance = catchAsync(async (req, res) => {
-    const { month } = req.query;
-    if (!month) throw new AppError("Month is required", 400);
+    const { month, date } = req.query;
+    const exportParam = date || month;
+    if (!exportParam) throw new AppError("Month or Date is required", 400);
 
-    const csvData = await exportAttendanceToCSVService(month);
+    const csvData = await exportAttendanceToCSVService(exportParam);
     
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.attachment(`NIIT_Attendance_${month}.csv`);
+    res.attachment(`NIIT_Attendance_${exportParam}.csv`);
     return res.status(200).send(csvData);
 });
