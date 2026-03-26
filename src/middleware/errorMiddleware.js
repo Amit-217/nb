@@ -15,11 +15,17 @@ const sendErrorDev = (err, res) => {
 const sendErrorProd = (err, res) => {
     // Operational, trusted error: send message to client
     if (err.isOperational) {
-        res.status(err.statusCode).json({
+        const payload = {
             success: false,
             status: err.status,
             message: err.message,
-        });
+        };
+
+        if (err.fieldErrors) {
+            payload.fieldErrors = err.fieldErrors;
+        }
+
+        res.status(err.statusCode).json(payload);
         // Programming or other unknown error: don't leak error details
     } else {
         logger.error('CRITICAL ERROR 💥:', err);
@@ -51,9 +57,17 @@ const globalErrorHandler = (err, req, res, next) => {
         }
         // Mongoose validation error
         if (err.name === 'ValidationError') {
-            const errors = Object.values(err.errors).map(el => el.message);
-            const message = `Invalid input data. ${errors.join('. ')}`;
+            const fieldErrors = Object.entries(err.errors).map(([path, value]) => ({
+                path,
+                message: value.message
+            }));
+            const message = `Invalid input data. ${fieldErrors
+                .map(({ path, message: fieldMessage }) =>
+                    fieldMessage.includes(path) ? fieldMessage : `${path}: ${fieldMessage}`
+                )
+                .join('. ')}`;
             err = new AppError(message, 400);
+            err.fieldErrors = fieldErrors;
         }
         // JWT Errors
         if (err.name === 'JsonWebTokenError') err = new AppError('Invalid token. Please log in again!', 401);
