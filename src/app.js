@@ -27,6 +27,9 @@ import mptRoutes from './routes/reports/mptRoutes.js';
 import ptRoutes from './routes/reports/ptRoutes.js';
 import utRoutes from './routes/reports/utRoutes.js';
 import vsscUtRoutes from './routes/reports/vsscUtRoutes.js';
+import utgRoutes from './routes/reports/utgRoutes.js';
+import tpiIvrRoutes from './routes/reports/tpiIvrRoutes.js';
+import awsdRoutes from './routes/reports/awsdRoutes.js';
 import AppError from './utils/AppError.js';
 import { authLimiter } from './middleware/rateLimitMiddleware.js';
 
@@ -67,6 +70,9 @@ app.use('/api/reports/mpt', mptRoutes);
 app.use('/api/reports/pt', ptRoutes);
 app.use('/api/reports/ut', utRoutes);
 app.use('/api/reports/vssc-ut', vsscUtRoutes);
+app.use('/api/reports/utg', utgRoutes);
+app.use('/api/reports/tpi-ivr', tpiIvrRoutes);
+app.use('/api/reports/awsd', awsdRoutes);
 
 // Catch unhandled routes
 app.all('*', (req, res, next) => {
