@@ -42,30 +42,13 @@ const vsscUtSchema = new mongoose.Schema({
 
   material: { type: String },
 
-  scanningTechnique: {
-    type: String,
-    enum: ["Contact manual"]
-  },
+  scanningTechnique: { type: String },
 
-  stageOfInspection: {
-    type: String,
-    enum: [
-      "Before HT",
-      "AA Periodic UT",
-      "After Ageing",
-      "After PPT"
-    ]
-  },
+  stageOfInspection: { type: String },
 
-  equipmentUsed: {
-    type: String,
-    enum: ["USM-36"]
-  },
+  equipmentUsed: { type: String },
 
-  couplant: {
-    type: String,
-    enum: ["Oil+ Grease"]
-  },
+  couplant: { type: String },
 
   areaScanned: { type: String },
 
@@ -93,20 +76,18 @@ const vsscUtSchema = new mongoose.Schema({
   // 🟢 ANGLE PROBE CALIBRATION
 angleProbeCalibration: {
 
-  frequency: {
-    type: String,
-    enum: ["4 MHz"]
-  },
+  frequency: { type: String },
 
-  size: {
-    type: String,
-    enum: ["8x9 mm"]
-  },
+  size: { type: String },
 
-  type: {
-    type: String,
-    enum: ["MWB"]
-  },
+  type: { type: String },
+
+  probe45SerialNo: { type: String },
+  probe60SerialNo: { type: String },
+  probe70SerialNo: { type: String },
+
+  // Flat calibration table keyed by probe-mode (45L, 45T, 60L, 60T, 70L, 70T)
+  calibTable: { type: mongoose.Schema.Types.Mixed },
 
   probes: [
     {
@@ -148,12 +129,10 @@ angleProbeCalibration: {
   // 🟢 NORMAL PROBE CALIBRATION
   normalProbeCalibration: {
     probeType: { type: String },
-    frequency: {
-      type: String,
-      enum: ["4 MHz"]
-    },
+    frequency: { type: String },
     size: { type: String },
     skip: { type: String },
+    bp: { type: String },
     dacDb: { type: String },
     scanningDb: { type: String }
   },
