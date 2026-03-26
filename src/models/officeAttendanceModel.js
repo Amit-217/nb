@@ -17,7 +17,7 @@ const officeAttendanceSchema = new Schema(
 
         status: {
             type: String,
-            enum: ['PRESENT', 'HOLIDAY', 'LEAVE', 'ABSENT', 'HALF_DAY'],
+            enum: ['PRESENT', 'HOLIDAY', 'LEAVE', 'ABSENT'],
             required: true,
         },
 
