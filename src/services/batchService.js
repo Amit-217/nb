@@ -99,7 +99,7 @@ import Admission from "../models/admissionModel.js";
 
 /* -------------------- GET ALL (Paginated) -------------------- */
 export const getAllBatchesService = async (query = {}) => {
-  const { page = 1, limit = 10, search, status } = query;
+  const { page = 1, limit = 10, search, status, courseId } = query;
 
   const filter = { isDeleted: false };
 
@@ -112,6 +112,32 @@ export const getAllBatchesService = async (query = {}) => {
       { batchName: { $regex: search, $options: 'i' } },
       { batchId: { $regex: search, $options: 'i' } },
     ];
+  }
+
+  // 3. Course filter
+  if (courseId && courseId !== 'All') {
+    const courseQuery = {
+      isDeleted: false,
+      $or: [
+        { courseId },
+        { _id: courseId },
+      ],
+    };
+
+    const course = await Course.findOne(courseQuery);
+    if (!course) {
+      return {
+        batches: [],
+        pagination: {
+          total: 0,
+          page: Number(page),
+          limit: Number(limit),
+          totalPages: 0,
+        }
+      };
+    }
+
+    filter.courseId = course._id;
   }
 
   const skip = (page - 1) * limit;
