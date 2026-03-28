@@ -43,6 +43,7 @@ const utgSchema = new mongoose.Schema({
     reportDate: { type: Date },
     project: { type: String },
     inspectionDate: { type: Date },
+    inspectionEndDate: { type: Date },
     referenceStd: { type: String },
     inspectionTime: { type: String },
     acceptanceCriteria: { type: String },
