@@ -7,6 +7,13 @@ const customerSchema = new mongoose.Schema(
             required: true,
             trim: true
         },
+        shortCode: {
+            type: String,
+            required: true,
+            unique: true,
+            trim: true,
+            uppercase: true
+        },
         contactPerson: {
             type: String,
             required: true,

@@ -13,6 +13,7 @@ export const getAllCustomersService = async (query = {}) => {
     if (search) {
         filter.$or = [
             { companyName: { $regex: search, $options: "i" } },
+            { shortCode: { $regex: search, $options: "i" } },
             { contactPerson: { $regex: search, $options: "i" } }
         ];
     }

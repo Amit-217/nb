@@ -30,6 +30,8 @@ import vsscUtRoutes from './routes/reports/vsscUtRoutes.js';
 import utgRoutes from './routes/reports/utgRoutes.js';
 import tpiIvrRoutes from './routes/reports/tpiIvrRoutes.js';
 import awsdRoutes from './routes/reports/awsdRoutes.js';
+import serviceQuotationRoutes from './routes/quotations/serviceRoute.js';
+import trainingQuotationRoutes from './routes/quotations/trainingRoute.js';
 import AppError from './utils/AppError.js';
 import { authLimiter } from './middleware/rateLimitMiddleware.js';
 
@@ -73,6 +75,8 @@ app.use('/api/reports/vssc-ut', vsscUtRoutes);
 app.use('/api/reports/utg', utgRoutes);
 app.use('/api/reports/tpi-ivr', tpiIvrRoutes);
 app.use('/api/reports/awsd', awsdRoutes);
+app.use('/api/quotations/service', serviceQuotationRoutes);
+app.use('/api/quotations/training', trainingQuotationRoutes);
 
 // Catch unhandled routes
 app.all('*', (req, res, next) => {

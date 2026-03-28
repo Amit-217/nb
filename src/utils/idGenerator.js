@@ -92,3 +92,56 @@ export const generateInvoiceNo = async () => {
   const seq = await getNextSequence('INV');
   return `INV${String(seq).padStart(4, '0')}`;
 };
+
+/**
+ * Get Financial Year string like '26-27'
+ * Financial year in India is from April 1st to March 31st.
+ */
+const getFinancialYear = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1; // getMonth() is 0-indexed
+
+    if (month >= 4) {
+        return `${String(year).slice(-2)}-${String(year + 1).slice(-2)}`;
+    } else {
+        return `${String(year - 1).slice(-2)}-${String(year).slice(-2)}`;
+    }
+};
+
+/**
+ * Generate numeric Service Quotation No
+ */
+export const generateServiceQuotationNo = async () => {
+    const seq = await getNextSequence('SERVICE_QUOTATION');
+    const fy = getFinancialYear();
+    const padded = String(seq).padStart(3, '0');
+    return `QUO/${fy}/${padded}`;
+};
+
+/**
+ * Generate numeric Training Quotation No
+ */
+export const generateTrainingQuotationNo = async () => {
+    const seq = await getNextSequence('TRAINING_QUOTATION');
+    const fy = getFinancialYear();
+    const padded = String(seq).padStart(3, '0');
+    return `QUO/${fy}/${padded}`;
+};
+
+/**
+ * Generate report number like NIIT/VP/MT/25-26/0001
+ * based on customer and report type
+ * 
+ * @param {string} customerId - ID of customer for customer specific sequence
+ * @param {string} reportType - Type of report (e.g. MT, PT, UT)
+ * @param {string} shortCode - Customer's short code (e.g. VP)
+ */
+export const generateReportNo = async (customerId, reportType, shortCode) => {
+    // Generate sequence specific to customer and report type
+    const key = `REPORT_${customerId}_${reportType}`;
+    const seq = await getNextSequence(key);
+    const fy = getFinancialYear();
+    const padded = String(seq).padStart(4, '0');
+    return `NIIT/${shortCode}/${reportType}/${fy}/${padded}`;
+};

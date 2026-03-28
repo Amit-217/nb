@@ -1,8 +1,18 @@
 import UTGReport from "../../models/reports/utg.js";
+import Customer from "../../models/customerModel.js";
 import AppError from "../../utils/AppError.js";
+import { generateReportNo } from "../../utils/idGenerator.js";
 
 export const createUTGReportService = async (body) => {
-    const report = await UTGReport.create(body);
+    const { customerId } = body;
+    if (!customerId) throw new AppError("Customer ID is required", 400);
+
+    const customer = await Customer.findById(customerId);
+    if (!customer) throw new AppError("Customer not found", 404);
+    if (!customer.shortCode) throw new AppError("Customer short code is missing. Please update the customer first.", 400);
+
+    const reportNo = await generateReportNo(customerId, "UTG", customer.shortCode);
+    const report = await UTGReport.create({ ...body, reportNo });
     return report;
 };
 
