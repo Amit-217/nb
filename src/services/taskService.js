@@ -1,11 +1,18 @@
 import Task from '../models/taskModel.js';
 import AppError from '../utils/AppError.js';
+import { createTaskAssignmentNotifications, createTaskUpdateNotifications } from './notificationService.js';
 
 export const createTaskService = async (taskData, adminId) => {
     const newTask = await Task.create({
         ...taskData,
         createdBy: adminId
     });
+
+    try {
+        await createTaskAssignmentNotifications(newTask, adminId, true);
+    } catch (notificationError) {
+        console.warn('Task assignment notification failed:', notificationError.message);
+    }
 
     return newTask;
 };
@@ -82,6 +89,12 @@ export const completeTaskService = async (taskId, user, completionNote) => {
     task.status = 'COMPLETED';
     task.completionNote = completionNote;
     await task.save();
+
+    try {
+        await createTaskUpdateNotifications(task, user.userId, 'TASK_COMPLETED');
+    } catch (notificationError) {
+        console.warn('Task completion notification failed:', notificationError.message);
+    }
 
     return task;
 };

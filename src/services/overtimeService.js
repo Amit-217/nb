@@ -18,12 +18,12 @@ const validateOvertimeUnits = async (employeeId, dateObj, units) => {
         throw new AppError(`Cannot mark overtime: Employee was ${attendance.status} on this date`, 400);
     }
 
-    if (attendance.status === 'PRESENT' && units > 2.5) {
-        throw new AppError("Overtime for a PRESENT day cannot exceed 2.5 units", 400);
+    if (attendance.status === 'PRESENT' && units > 3) {
+        throw new AppError("Overtime for a PRESENT day cannot exceed 3 units", 400);
     }
 
-    if (attendance.status === 'HOLIDAY' && units > 2.5) {
-        throw new AppError("Overtime for a HOLIDAY cannot exceed 2.5 units", 400);
+    if (attendance.status === 'HOLIDAY' && units > 3) {
+        throw new AppError("Overtime for a HOLIDAY cannot exceed 3 units", 400);
     }
 };
 

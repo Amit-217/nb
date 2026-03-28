@@ -13,6 +13,7 @@ import {
     getAttendanceByDate,
     getEmployeeMonthlyAttendance,
     getMonthlyAttendanceBulk,
+    getYearlyAttendance,
     exportAttendance
 } from '../controllers/officeAttendanceController.js';
 
@@ -26,6 +27,7 @@ router.post('/bulk', validate(bulkMarkAttendanceSchema), bulkMarkAttendance);
 router.put('/:id', validate(updateAttendanceSchema), updateAttendance);
 router.get('/', getAttendanceByDate);
 router.get('/month', getMonthlyAttendanceBulk);
+router.get('/year', getYearlyAttendance);
 router.get('/export', exportAttendance);
 router.get('/employee/:employeeId', getEmployeeMonthlyAttendance);
 

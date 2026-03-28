@@ -31,10 +31,4 @@ const taskUpdateSchema = new Schema(
     }
 );
 
-// Prevent duplicate daily update per employee per task
-taskUpdateSchema.index(
-    { taskId: 1, employeeId: 1, date: 1 },
-    { unique: true }
-);
-
 export default model('TaskUpdate', taskUpdateSchema);

@@ -10,9 +10,10 @@ import AppError from '../utils/AppError.js';
  */
 export const createUser = async (data) => {
   const { name, mobile, email, password, role } = data;
+  const normalizedEmail = email.trim().toLowerCase();
 
   // 🔹 Check duplicate email
-  const existingEmail = await User.findOne({ email });
+  const existingEmail = await User.findOne({ email: normalizedEmail });
   if (existingEmail) {
     throw new AppError('Email already exists.', 400);
   }
@@ -37,7 +38,7 @@ export const createUser = async (data) => {
     empId,
     name,
     mobile,
-    email,
+    email: normalizedEmail,
     passwordHash,
     role,
   });

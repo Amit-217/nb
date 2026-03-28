@@ -1,19 +1,21 @@
 import TaskUpdate from '../models/taskUpdateModel.js';
 import Task from '../models/taskModel.js';
 import AppError from '../utils/AppError.js';
+import { createTaskUpdateNotifications } from './notificationService.js';
 
-export const createTaskUpdateService = async (taskId, employeeId, updateData) => {
+export const createTaskUpdateService = async (taskId, user, updateData) => {
     // 1. Verify Task exists and Employee is assigned
-    const task = await Task.findById(taskId);
+    const task = await Task.findById(taskId).populate('assignedTo', 'name empId role');
     if (!task) {
         throw new AppError('Task not found', 404);
     }
 
-    const isAssigned = task.assignedTo.some(
-        (id) => id.toString() === employeeId.toString()
-    );
+    const isAssigned = task.assignedTo.some((id) => {
+        const assignedId = id?._id || id;
+        return assignedId.toString() === user.userId.toString();
+    });
 
-    if (!isAssigned) {
+    if (user.role === 'EMPLOYEE' && !isAssigned) {
         throw new AppError('You are not assigned to this task', 403);
     }
 
@@ -24,11 +26,11 @@ export const createTaskUpdateService = async (taskId, employeeId, updateData) =>
         Date.UTC(dateObject.getUTCFullYear(), dateObject.getUTCMonth(), dateObject.getUTCDate())
     );
 
-    // 2. Try creating the update (Schema unique index will catch duplicates)
+    // 2. Create a new thread message/update
     try {
         const newUpdate = await TaskUpdate.create({
             taskId,
-            employeeId,
+            employeeId: user.userId,
             date: normalizedDateString,
             comment: updateData.comment
         });
@@ -39,12 +41,14 @@ export const createTaskUpdateService = async (taskId, employeeId, updateData) =>
             await task.save();
         }
 
+        try {
+            await createTaskUpdateNotifications(task, user.userId, 'TASK_UPDATE');
+        } catch (notificationError) {
+            console.warn('Task update notification failed:', notificationError.message);
+        }
+
         return newUpdate;
     } catch (error) {
-        // 11000 is MongoDB duplicate key error code
-        if (error.code === 11000) {
-            throw new AppError('You have already submitted an update for this task on this date.', 400);
-        }
         throw error;
     }
 };

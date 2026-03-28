@@ -4,7 +4,7 @@ import catchAsync from '../utils/catchAsync.js';
 export const submitTaskUpdate = catchAsync(async (req, res, next) => {
     const update = await taskUpdateService.createTaskUpdateService(
         req.params.taskId,
-        req.user.userId, // Emloyee ID from auth token
+        req.user,
         req.body
     );
 

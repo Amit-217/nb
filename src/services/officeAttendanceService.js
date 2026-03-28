@@ -153,7 +153,23 @@ export const getMonthlyAttendanceBulkService = async (monthString) => {
 
     const records = await OfficeAttendance.find({
         date: { $gte: startDate, $lte: endDate }
-    }).populate('employeeId', 'name empId');
+    })
+        .populate('employeeId', 'name empId role')
+        .populate('markedBy', 'name empId role');
+
+    return records;
+};
+
+export const getYearlyAttendanceService = async (yearString) => {
+    const year = Number(yearString);
+    const startDate = new Date(Date.UTC(year, 0, 1));
+    const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
+
+    const records = await OfficeAttendance.find({
+        date: { $gte: startDate, $lte: endDate }
+    })
+        .populate('employeeId', 'name empId role')
+        .populate('markedBy', 'name empId role');
 
     return records;
 };

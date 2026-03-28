@@ -128,6 +128,29 @@ export const bulkPaySalaryService = async (recordIds) => {
     return records.length;
 };
 
+export const updateSalaryRecordStatusService = async (id, status) => {
+    const allowedStatuses = ['DRAFT', 'PAID'];
+    if (!allowedStatuses.includes(status)) {
+        throw new AppError('Invalid salary record status', 400);
+    }
+
+    const record = await SalaryRecord.findById(id);
+    if (!record) throw new AppError('Salary record not found', 404);
+
+    record.status = status;
+    await record.save();
+
+    if (status === 'PAID') {
+        await Advance.updateMany(
+            { employeeId: record.employeeId, repaymentMonth: record.month },
+            { isRepaid: true }
+        );
+    }
+
+    await record.populate('employeeId', 'name empId email');
+    return record;
+};
+
 export const getEmployeeSalaryRecordService = async (employeeId, month) => {
     if (!month) {
         throw new AppError('Month parameter (YYYY-MM) is required', 400);

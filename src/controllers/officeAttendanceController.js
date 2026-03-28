@@ -5,6 +5,7 @@ import {
     getAttendanceByDateService,
     getEmployeeMonthlyAttendanceService,
     getMonthlyAttendanceBulkService,
+    getYearlyAttendanceService,
     exportAttendanceToCSVService
 } from '../services/officeAttendanceService.js';
 import catchAsync from '../utils/catchAsync.js';
@@ -82,6 +83,17 @@ export const getMonthlyAttendanceBulk = catchAsync(async (req, res) => {
     return res.json({
         success: true,
         message: "Monthly attendance records fetched",
+        data
+    });
+});
+
+export const getYearlyAttendance = catchAsync(async (req, res) => {
+    const { year } = req.query;
+    if (!year) throw new AppError("Year is required", 400);
+    const data = await getYearlyAttendanceService(year);
+    return res.json({
+        success: true,
+        message: "Yearly attendance records fetched",
         data
     });
 });

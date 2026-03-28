@@ -16,8 +16,31 @@ import {
 import AppError from '../utils/AppError.js';
 import jwt from 'jsonwebtoken';
 
+const normalizeEmail = (email) => {
+  if (typeof email !== 'string') return email;
+  return email.trim().toLowerCase();
+};
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const findUserByEmail = async (email) => {
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!normalizedEmail) {
+    return null;
+  }
+
+  const emailRegex = new RegExp(`^${escapeRegExp(normalizedEmail)}$`, 'i');
+  return User.findOne({ email: emailRegex });
+};
+
+const normalizeSessionRole = (role) => {
+  if (role === 'STAFF') return 'EMPLOYEE';
+  return role;
+};
+
 export const loginService = async ({ email, password }) => {
-  const user = await User.findOne({ email });
+  const user = await findUserByEmail(email);
   if (!user) {
     throw new AppError('Invalid credentials.', 401);
   }
@@ -32,15 +55,18 @@ export const loginService = async ({ email, password }) => {
     throw new AppError('Invalid credentials.', 401);
   }
 
-  // 🔹 Generate tokens
-  const accessToken = generateAccessToken(user);
-  const refreshToken = generateRefreshToken(user);
+  const sessionUserRole = normalizeSessionRole(user.role);
+  const sessionUser = {
+    ...user.toObject(),
+    role: sessionUserRole,
+  };
 
-  // 🔹 Set refresh token expiry (7 days)
+  const accessToken = generateAccessToken(sessionUser);
+  const refreshToken = generateRefreshToken(sessionUser);
+
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + 7);
 
-  // 🔹 Store refresh token in DB
   await RefreshToken.create({
     userId: user._id,
     token: refreshToken,
@@ -55,13 +81,19 @@ export const loginService = async ({ email, password }) => {
       empId: user.empId,
       name: user.name,
       email: user.email,
-      role: user.role,
+      role: sessionUserRole,
     },
   };
 };
 
 export const studentLoginService = async ({ email, password }) => {
-  const student = await Student.findOne({ email });
+  const studentEmail = normalizeEmail(email);
+  if (!studentEmail) {
+    throw new AppError('Invalid student credentials.', 401);
+  }
+
+  const studentEmailRegex = new RegExp(`^${escapeRegExp(studentEmail)}$`, 'i');
+  const student = await Student.findOne({ email: studentEmailRegex });
   if (!student) {
     throw new AppError('Invalid student credentials.', 401);
   }
@@ -131,14 +163,12 @@ export const refreshTokenService = async ({ refreshToken }) => {
     throw new AppError('Refresh token is required.', 400);
   }
 
-  // 🔹 Check token exists in DB
   const storedToken = await RefreshToken.findOne({ token: refreshToken });
 
   if (!storedToken) {
     throw new AppError('Invalid refresh token.', 401);
   }
 
-  // 🔹 Verify token
   let decoded;
   try {
     decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
@@ -146,25 +176,26 @@ export const refreshTokenService = async ({ refreshToken }) => {
     throw new AppError('Refresh token expired or invalid.', 401);
   }
 
-  // 🔹 Get user
   const user = await User.findById(decoded.userId);
 
   if (!user || !user.isActive) {
     throw new AppError('User not found or inactive.', 401);
   }
 
-  // 🔹 Generate new tokens
-  const newAccessToken = generateAccessToken(user);
-  const newRefreshToken = generateRefreshToken(user);
+  const sessionUserRole = normalizeSessionRole(user.role);
+  const sessionUser = {
+    ...user.toObject(),
+    role: sessionUserRole,
+  };
 
-  // 🔹 Set new expiry (7 days)
+  const newAccessToken = generateAccessToken(sessionUser);
+  const newRefreshToken = generateRefreshToken(sessionUser);
+
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + 7);
 
-  // 🔹 Delete old refresh token
   await RefreshToken.deleteOne({ token: refreshToken });
 
-  // 🔹 Store new refresh token
   await RefreshToken.create({
     userId: user._id,
     token: newRefreshToken,
@@ -178,59 +209,50 @@ export const refreshTokenService = async ({ refreshToken }) => {
 };
 
 export const forgotPasswordService = async ({ email }) => {
-  const user = await User.findOne({ email });
+  const user = await findUserByEmail(email);
 
   if (!user) {
     throw new AppError('User not found.', 404);
   }
 
-  // 🔹 Generate OTP
   const otp = generateOtp();
 
-  // 🔹 Expiry 5 minutes
   const expiresAt = new Date();
   expiresAt.setMinutes(expiresAt.getMinutes() + 5);
 
-  // 🔹 Delete old OTP (only one active OTP allowed)
   await Otp.deleteMany({ userId: user._id });
 
-  // 🔹 Save new OTP
   await Otp.create({
     userId: user._id,
     otp,
     expiresAt,
   });
 
-  // 🔹 Send Email
   await sendForgotPasswordOtpEmail(user, otp);
 
   return true;
 };
 
 export const resendOtpService = async ({ email }) => {
-  const user = await User.findOne({ email });
+  const user = await findUserByEmail(email);
 
   if (!user) {
     throw new AppError('User not found.', 404);
   }
 
-  // 🔹 Generate new OTP
   const otp = generateOtp();
 
   const expiresAt = new Date();
   expiresAt.setMinutes(expiresAt.getMinutes() + 5);
 
-  // 🔹 Delete old OTP
   await Otp.deleteMany({ userId: user._id });
 
-  // 🔹 Save new OTP
   await Otp.create({
     userId: user._id,
     otp,
     expiresAt,
   });
 
-  // 🔹 Send email
   await sendResendOtpEmail(user, otp);
 
   return true;
@@ -241,7 +263,7 @@ export const resetPasswordService = async ({
   otp,
   newPassword,
 }) => {
-  const user = await User.findOne({ email });
+  const user = await findUserByEmail(email);
 
   if (!user) {
     throw new AppError('User not found.', 404);
@@ -260,19 +282,15 @@ export const resetPasswordService = async ({
     throw new AppError('OTP expired.', 400);
   }
 
-  // 🔹 Hash new password
   const passwordHash = await bcrypt.hash(newPassword, 10);
 
   user.passwordHash = passwordHash;
   await user.save();
 
-  // 🔥 Delete OTP
   await Otp.deleteMany({ userId: user._id });
 
-  // 🔥 Delete all refresh tokens (force logout everywhere)
   await RefreshToken.deleteMany({ userId: user._id });
 
-  // 🔹 Send success email
   await sendPasswordResetSuccessEmail(user);
 
   return true;

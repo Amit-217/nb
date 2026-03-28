@@ -3,7 +3,8 @@ import {
     getEmployeeSalaryRecordService,
     getAllSalaryRecordsForMonthService,
     bulkPaySalaryService,
-    deleteSalaryRecordService
+    deleteSalaryRecordService,
+    updateSalaryRecordStatusService
 } from '../services/salaryRecordService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -24,6 +25,18 @@ export const bulkPaySalary = catchAsync(async (req, res) => {
         success: true,
         message: `Successfully processed payout for ${count} records`,
         data: { count }
+    });
+});
+
+export const updateSalaryRecordStatus = catchAsync(async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body;
+    const data = await updateSalaryRecordStatusService(id, status);
+
+    return res.status(200).json({
+        success: true,
+        message: 'Salary record status updated successfully',
+        data
     });
 });
 
