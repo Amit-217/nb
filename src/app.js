@@ -69,6 +69,8 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/tasks', taskUpdateRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/customers', customerRoutes);
+app.use('/api/quotations/service', serviceQuotationRoutes);
+app.use('/api/quotations/training', trainingQuotationRoutes);
 app.use('/api/quotations', quotationRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/public/reports', publicReportRoutes);
@@ -79,8 +81,6 @@ app.use('/api/reports/vssc-ut', vsscUtRoutes);
 app.use('/api/reports/utg', utgRoutes);
 app.use('/api/reports/tpi-ivr', tpiIvrRoutes);
 app.use('/api/reports/awsd', awsdRoutes);
-app.use('/api/quotations/service', serviceQuotationRoutes);
-app.use('/api/quotations/training', trainingQuotationRoutes);
 
 // Catch unhandled routes
 app.all('*', (req, res, next) => {
