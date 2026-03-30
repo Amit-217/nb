@@ -31,6 +31,7 @@ import vsscUtRoutes from './routes/reports/vsscUtRoutes.js';
 import utgRoutes from './routes/reports/utgRoutes.js';
 import tpiIvrRoutes from './routes/reports/tpiIvrRoutes.js';
 import awsdRoutes from './routes/reports/awsdRoutes.js';
+import publicReportRoutes from './routes/reports/publicReportRoutes.js';
 import serviceQuotationRoutes from './routes/quotations/serviceRoute.js';
 import trainingQuotationRoutes from './routes/quotations/trainingRoute.js';
 import AppError from './utils/AppError.js';
@@ -68,8 +69,11 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/tasks', taskUpdateRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/customers', customerRoutes);
+app.use('/api/quotations/service', serviceQuotationRoutes);
+app.use('/api/quotations/training', trainingQuotationRoutes);
 app.use('/api/quotations', quotationRoutes);
 app.use('/api/invoices', invoiceRoutes);
+app.use('/api/public/reports', publicReportRoutes);
 app.use('/api/reports/mpt', mptRoutes);
 app.use('/api/reports/pt', ptRoutes);
 app.use('/api/reports/ut', utRoutes);
@@ -77,8 +81,6 @@ app.use('/api/reports/vssc-ut', vsscUtRoutes);
 app.use('/api/reports/utg', utgRoutes);
 app.use('/api/reports/tpi-ivr', tpiIvrRoutes);
 app.use('/api/reports/awsd', awsdRoutes);
-app.use('/api/quotations/service', serviceQuotationRoutes);
-app.use('/api/quotations/training', trainingQuotationRoutes);
 
 // Catch unhandled routes
 app.all('*', (req, res, next) => {
