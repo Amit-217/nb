@@ -15,8 +15,7 @@ const observationSchema = new mongoose.Schema({
   size: { type: String },
   quantity: { type: Number },
   interpretation: { type: String },
-  result: { type: String },
-  remark: { type: String }
+  evaluation: { type: String }
 }, { _id: false });
 
 const searchUnitSchema = new mongoose.Schema({

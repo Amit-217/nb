@@ -16,12 +16,10 @@ const observationSchema = new mongoose.Schema({
     enum: ["No relevant Indication Found", "Relevant Indication Found"]
   },
 
-  result: {
+  evaluation: {
     type: String,
     enum: ["Accepted", "Not Accepted"]
-  },
-
-  remark: { type: String }
+  }
 
 }, { _id: false });
 

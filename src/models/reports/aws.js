@@ -9,7 +9,7 @@ const headerSchema = new mongoose.Schema({
   weldJointAWS: String,
   weldingProcess: String,
   qualityRequirementsSection: String,
-  remarks: String
+  evaluation: String
 }, { _id: false });
 
 const tableRowSchema = new mongoose.Schema({
@@ -38,7 +38,7 @@ const tableRowSchema = new mongoose.Schema({
   },
 
   discontinuityInterpretation: String,
-  remarks: String
+  evaluation: String
 }, { _id: false });
 
 const footerSchema = new mongoose.Schema({

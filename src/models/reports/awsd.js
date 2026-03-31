@@ -15,7 +15,7 @@ const awsdSchema = new mongoose.Schema({
   weldJointAWS: { type: String },
   weldingProcess: { type: String },
   qualityRequirementsSection: { type: String },
-  remarks: { type: String },
+  evaluation: { type: String },
   observations: { type: mongoose.Schema.Types.Mixed },
   certification: { type: mongoose.Schema.Types.Mixed },
 }, { timestamps: true });

@@ -137,13 +137,13 @@ angleProbeCalibration: {
     scanningDb: { type: String }
   },
 
-  // 🟢 FINAL RESULT
+  // 🟢 FINAL EVALUATION
   disposition: {
     type: String,
     enum: ["ACCEPTED", "NOT ACCEPTED"]
   },
 
-  remarks: {
+  evaluation: {
     type: String,
   },
 

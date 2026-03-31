@@ -4,8 +4,7 @@ const observationSchema = new mongoose.Schema({
   srNo: { type: Number },
   itemName: { type: String },
   measuredThickness: { type: String },
-  result: { type: String },
-  remark: { type: String },
+  evaluation: { type: String },
 }, { _id: false });
 
 const searchUnitSchema = new mongoose.Schema({
