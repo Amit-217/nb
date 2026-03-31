@@ -11,7 +11,7 @@ const observationSchema = new mongoose.Schema({
 
   quantity: { type: Number },
 
-  evaluation: {
+  interpretation: {
     type: String,
     enum: ["No relevant Indication Found", "Relevant Indication Found"]
   },
@@ -36,7 +36,7 @@ customerId: {
 
   reportNo: { type: String, required: true },
 
-  // 🟢 JOB DETAILS
+  // JOB DETAILS
   jobDetails: {
     customer: { type: String },
 
@@ -83,7 +83,7 @@ customerId: {
     }
   },
 
-  // 🟢 METHOD DETAILS
+  // METHOD DETAILS
   methodDetails: {
 
     penetrantMethod: {
@@ -98,7 +98,7 @@ customerId: {
 
   },
 
-  // 🟢 CONSUMABLES DETAILS
+  // CONSUMABLES DETAILS
   consumablesDetails: {
 
     penetrant: {
@@ -125,7 +125,7 @@ customerId: {
 
   },
 
-  // 🟢 METHOD DESCRIPTION
+  // METHOD DESCRIPTION
   methodDescription: {
 
     dwellTime: { type: String },
@@ -142,13 +142,13 @@ customerId: {
 
   },
 
-  // 🟢 OBSERVATIONS
+  // OBSERVATIONS
   observations: {
     type: [observationSchema],
     default: []
   },
 
-  // 🟢 FINAL SECTION
+  // FINAL SECTION
   finalSection: {
 
     examinedBy: { type: String },
@@ -185,7 +185,7 @@ customerId: {
 
   },
 
-  // 🟢 META
+  // META
   status: {
     type: String,
     enum: ["draft", "final"],

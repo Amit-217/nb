@@ -11,7 +11,7 @@ const observationSchema = new mongoose.Schema({
 
   quantity: { type: Number },
 
-  evaluation: {
+  interpretation: {
     type: String,
     enum: ["No relevant Indication Found", "Relevant Indication Found"]
   },
@@ -36,7 +36,7 @@ const magneticParticleSchema = new mongoose.Schema({
   reportType:{type:String,default:"MPT"},
   reportNo: { type: String, required: true },
 
-  // 🟢 JOB DETAILS
+  // JOB DETAILS
   jobDetails: {
     customer: { type: String },
     client: { type: String },
@@ -71,7 +71,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 EQUIPMENT DETAILS
+  // EQUIPMENT DETAILS
   equipmentDetails: {
     equipmentType: {
       type: String,
@@ -87,7 +87,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 MEDIUM DETAILS
+  // MEDIUM DETAILS
   mediumDetails: {
     blackInk: {
       manufacturer: { type: String },
@@ -101,7 +101,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 METHOD DESCRIPTION
+  // METHOD DESCRIPTION
   methodDescription: {
     method: {
       type: String,
@@ -138,13 +138,13 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 OBSERVATIONS (MULTIPLE)
+  // OBSERVATIONS (MULTIPLE)
   observations: {
     type: [observationSchema],
     default: []
   },
 
-  // 🟢 FINAL SECTION
+  // FINAL SECTION
   finalSection: {
     examinedBy: { type: String },
 
@@ -177,7 +177,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 META
+  // META
   formatNo: { type: String },
 
   status: {

@@ -37,7 +37,7 @@ const tableRowSchema = new mongoose.Schema({
     fromY: String
   },
 
-  discontinuityEvaluation: String,
+  discontinuityInterpretation: String,
   remarks: String
 }, { _id: false });
 
