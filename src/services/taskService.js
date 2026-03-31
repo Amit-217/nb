@@ -17,11 +17,13 @@ export const createTaskService = async (taskData, adminId) => {
     return newTask;
 };
 
-export const updateTaskService = async (taskId, updateData) => {
-    const task = await Task.findById(taskId);
+export const updateTaskService = async (taskId, updateData, user = null) => {
+    const task = await Task.findById(taskId).populate('assignedTo', 'name empId role').populate('createdBy', 'name empId role');
     if (!task) {
         throw new AppError('Task not found', 404);
     }
+
+    const previousStatus = task.status;
 
     // Admin explicit updates
     const updatedTask = await Task.findByIdAndUpdate(
@@ -29,6 +31,25 @@ export const updateTaskService = async (taskId, updateData) => {
         updateData,
         { new: true, runValidators: true }
     );
+
+    if (updatedTask) {
+        try {
+            const actorId = user?.userId || user?.id || user?._id || updatedTask.createdBy?._id || updatedTask.createdBy;
+            let msg = 'Task details were updated by admin.';
+            
+            if (updateData?.status && String(updateData.status) !== String(previousStatus)) {
+                msg = `Status changed to ${updateData.status}`;
+            } else if (updateData?.title) {
+                msg = `Task title updated to "${updateData.title}"`;
+            } else if (updateData?.description) {
+                msg = 'Task description was updated.';
+            }
+
+            await createTaskUpdateNotifications(updatedTask, actorId, 'TASK_UPDATE', msg);
+        } catch (notificationError) {
+            console.warn('Task update notification failed:', notificationError.message);
+        }
+    }
 
     return updatedTask;
 };
@@ -91,7 +112,7 @@ export const completeTaskService = async (taskId, user, completionNote) => {
     await task.save();
 
     try {
-        await createTaskUpdateNotifications(task, user.userId, 'TASK_COMPLETED');
+        await createTaskUpdateNotifications(task, user.userId, 'TASK_COMPLETED', completionNote);
     } catch (notificationError) {
         console.warn('Task completion notification failed:', notificationError.message);
     }

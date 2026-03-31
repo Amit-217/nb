@@ -42,7 +42,7 @@ export const createTaskUpdateService = async (taskId, user, updateData) => {
         }
 
         try {
-            await createTaskUpdateNotifications(task, user.userId, 'TASK_UPDATE');
+            await createTaskUpdateNotifications(task, user.userId, 'TASK_UPDATE', updateData.comment);
         } catch (notificationError) {
             console.warn('Task update notification failed:', notificationError.message);
         }

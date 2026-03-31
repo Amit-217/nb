@@ -12,7 +12,7 @@ export const createTask = catchAsync(async (req, res, next) => {
 });
 
 export const updateTask = catchAsync(async (req, res, next) => {
-    const task = await taskService.updateTaskService(req.params.id, req.body);
+    const task = await taskService.updateTaskService(req.params.id, req.body, req.user);
     res.status(200).json({
         success: true,
         message: 'Task updated successfully',

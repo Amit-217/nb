@@ -1,10 +1,16 @@
 import Notification from '../models/notificationModel.js';
 import Task from '../models/taskModel.js';
+import User from '../models/userModel.js';
+import mongoose from 'mongoose';
 
 const normalizeId = (value) => {
     if (!value) return null;
     if (typeof value === 'object') {
-        return normalizeId(value._id || value.id || value.userId);
+        // If it's a mongoose object or similar
+        const id = value._id || value.id || value.userId;
+        if (id) return String(id);
+        // If it's a raw ObjectId
+        return String(value);
     }
     return String(value);
 };
@@ -44,16 +50,21 @@ export const createTaskAssignmentNotifications = async (task, actorId, includeAc
         actorId,
         taskId: taskDoc._id,
         type: 'TASK_ASSIGNED',
-        title: 'New task assigned',
-        message: `You have been assigned to "${taskDoc.title}".`,
+        title: taskDoc.title,
+        message: `You have been assigned to this task.`,
     }));
 
     return Notification.insertMany(notifications);
 };
 
-export const createTaskUpdateNotifications = async (task, actorId, type = 'TASK_UPDATE') => {
+export const createTaskUpdateNotifications = async (task, actorId, type = 'TASK_UPDATE', comment = '') => {
     const taskDoc = task?.assignedTo ? task : await Task.findById(task._id || task).populate('assignedTo', 'name empId role');
     if (!taskDoc) return [];
+
+    // Also get actor name for better message
+    let actorName = 'Someone';
+    const actor = await User.findById(actorId).select('name');
+    if (actor) actorName = actor.name;
 
     const recipients = await buildRecipients(taskDoc, actorId);
     if (!recipients.length) return [];
@@ -63,11 +74,11 @@ export const createTaskUpdateNotifications = async (task, actorId, type = 'TASK_
         actorId,
         taskId: taskDoc._id,
         type,
-        title: type === 'TASK_COMPLETED' ? 'Task completed' : 'Task update received',
+        title: taskDoc.title,
         message:
             type === 'TASK_COMPLETED'
-                ? `"${taskDoc.title}" has been marked as completed.`
-                : `A new update was added for "${taskDoc.title}".`,
+                ? `COMPLETED by ${actorName}: ${comment}`
+                : `${actorName}: ${comment}`,
     }));
 
     return Notification.insertMany(notifications);
