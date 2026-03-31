@@ -33,4 +33,9 @@ router.delete(
     taskController.deleteTask
 );
 
+router.patch(
+    '/:id/archive',
+    taskController.archiveTask
+);
+
 export default router;

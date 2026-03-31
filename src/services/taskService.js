@@ -54,13 +54,18 @@ export const updateTaskService = async (taskId, updateData, user = null) => {
     return updatedTask;
 };
 
-export const getTasksService = async (user) => {
+export const getTasksService = async (user, filters = {}) => {
     // If user is Admin/SuperAdmin, return all tasks.
     // If user is Employee, only return tasks assigned to them.
-    const query = {};
+    const query = { ...filters };
 
     if (user.role === 'EMPLOYEE') {
         query.assignedTo = user.userId;
+    }
+
+    // Default: exclude archived
+    if (query.isArchived === undefined) {
+        query.isArchived = { $ne: true };
     }
 
     const tasks = await Task.find(query)
@@ -127,4 +132,20 @@ export const deleteTaskService = async (taskId) => {
 
     await Task.findByIdAndDelete(taskId);
     return true;
+};
+
+export const archiveTaskService = async (taskId, user) => {
+    const task = await Task.findById(taskId);
+    if (!task) throw new AppError('Task not found', 404);
+
+    task.isArchived = true;
+    await task.save();
+
+    try {
+        await createTaskUpdateNotifications(task, user.userId, 'TASK_UPDATE', 'Task archived by admin.');
+    } catch (err) {
+        console.warn('Archival notification failed');
+    }
+
+    return task;
 };
