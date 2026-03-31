@@ -51,13 +51,13 @@ const footerSchema = new mongoose.Schema({
 }, { _id: false });
 
 const awsUTSchema = new mongoose.Schema({
-    
+
   customerId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Customer",
-  required: true
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    required: true
   },
-  reportType:{type:String,default:"AWSUT"},
+  reportType: { type: String, default: "AWSUT" },
 
 
   header: headerSchema,

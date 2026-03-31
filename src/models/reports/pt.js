@@ -25,12 +25,12 @@ const observationSchema = new mongoose.Schema({
 
 const ptSchema = new mongoose.Schema({
 
-customerId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Customer",
-  required: true
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    required: true
   },
-  reportType:{type:String,default:"PT"},
+  reportType: { type: String, default: "PT" },
 
   reportNo: { type: String, required: true },
 
@@ -64,7 +64,8 @@ customerId: {
     thickness: { type: String },
 
     extentOfExamination: {
-      type: String},
+      type: String
+    },
 
     surfaceCondition: { type: String },
 
@@ -109,14 +110,16 @@ customerId: {
 
     developer: {
       manufacturer: {
-        type: String,},
+        type: String,
+      },
       batch: { type: String },
       expiryDate: { type: String }
     },
 
     cleaner: {
       manufacturer: {
-        type: String,  },
+        type: String,
+      },
       batch: { type: String },
       expiryDate: { type: String }
     }
