@@ -63,8 +63,10 @@ export const getTasksService = async (user, filters = {}) => {
         query.assignedTo = user.userId;
     }
 
-    // Default: exclude archived
-    if (query.isArchived === undefined) {
+    // Format isArchived boolean - handle strings from axios
+    if (filters.isArchived === 'true' || filters.isArchived === true) {
+        query.isArchived = true;
+    } else {
         query.isArchived = { $ne: true };
     }
 
