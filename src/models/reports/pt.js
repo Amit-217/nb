@@ -11,32 +11,30 @@ const observationSchema = new mongoose.Schema({
 
   quantity: { type: Number },
 
-  evaluation: {
+  interpretation: {
     type: String,
     enum: ["No relevant Indication Found", "Relevant Indication Found"]
   },
 
-  result: {
+  evaluation: {
     type: String,
     enum: ["Accepted", "Not Accepted"]
-  },
-
-  remark: { type: String }
+  }
 
 }, { _id: false });
 
 const ptSchema = new mongoose.Schema({
 
-customerId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Customer",
-  required: true
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    required: true
   },
-  reportType:{type:String,default:"PT"},
+  reportType: { type: String, default: "PT" },
 
   reportNo: { type: String, required: true },
 
-  // 🟢 JOB DETAILS
+  // JOB DETAILS
   jobDetails: {
     customer: { type: String },
 
@@ -66,7 +64,8 @@ customerId: {
     thickness: { type: String },
 
     extentOfExamination: {
-      type: String},
+      type: String
+    },
 
     surfaceCondition: { type: String },
 
@@ -83,7 +82,7 @@ customerId: {
     }
   },
 
-  // 🟢 METHOD DETAILS
+  // METHOD DETAILS
   methodDetails: {
 
     penetrantMethod: {
@@ -98,7 +97,7 @@ customerId: {
 
   },
 
-  // 🟢 CONSUMABLES DETAILS
+  // CONSUMABLES DETAILS
   consumablesDetails: {
 
     penetrant: {
@@ -111,21 +110,23 @@ customerId: {
 
     developer: {
       manufacturer: {
-        type: String,},
+        type: String,
+      },
       batch: { type: String },
       expiryDate: { type: String }
     },
 
     cleaner: {
       manufacturer: {
-        type: String,  },
+        type: String,
+      },
       batch: { type: String },
       expiryDate: { type: String }
     }
 
   },
 
-  // 🟢 METHOD DESCRIPTION
+  // METHOD DESCRIPTION
   methodDescription: {
 
     dwellTime: { type: String },
@@ -142,13 +143,13 @@ customerId: {
 
   },
 
-  // 🟢 OBSERVATIONS
+  // OBSERVATIONS
   observations: {
     type: [observationSchema],
     default: []
   },
 
-  // 🟢 FINAL SECTION
+  // FINAL SECTION
   finalSection: {
 
     examinedBy: { type: String },
@@ -185,7 +186,7 @@ customerId: {
 
   },
 
-  // 🟢 META
+  // META
   status: {
     type: String,
     enum: ["draft", "final"],

@@ -14,9 +14,8 @@ const observationSchema = new mongoose.Schema({
   drawingOrJointNo: { type: String },
   size: { type: String },
   quantity: { type: Number },
-  evaluation: { type: String },
-  result: { type: String },
-  remark: { type: String }
+  interpretation: { type: String },
+  evaluation: { type: String }
 }, { _id: false });
 
 const searchUnitSchema = new mongoose.Schema({
@@ -39,7 +38,7 @@ const ultrasonicSchema = new mongoose.Schema({
 
   reportNo: { type: String, required: true },
 
-  // 🟢 JOB DETAILS
+  // JOB DETAILS
   jobDetails: {
     customer: { type: String },
     client: { type: String },
@@ -60,7 +59,7 @@ const ultrasonicSchema = new mongoose.Schema({
     weldingProcess: { type: String }
   },
 
-  // 🟢 EQUIPMENT DETAILS
+  // EQUIPMENT DETAILS
   equipmentDetails: {
     equipmentType: { type: String },
     srNo: { type: String },
@@ -70,13 +69,13 @@ const ultrasonicSchema = new mongoose.Schema({
     basicCalibrationBlock: { type: String }
   },
 
-  // 🟢 SEARCH UNIT DETAILS (MULTIPLE)
+  // SEARCH UNIT DETAILS (MULTIPLE)
   searchUnitDetails: {
     type: [searchUnitSchema],
     default: []
   },
 
-  // 🟢 TECHNIQUE DETAILS
+  // TECHNIQUE DETAILS
   techniqueDetails: {
     utMethod: { type: String },
     referenceCalibrationBlock: { type: String },
@@ -85,7 +84,7 @@ const ultrasonicSchema = new mongoose.Schema({
     scanningSensitivity: { type: String }
   },
 
-  // 🟢 ANGLE PROBE CALIBRATION (per-angle)
+  // ANGLE PROBE CALIBRATION (per-angle)
   angleProbeCalibration: {
     deg0: calibPointSchema,
     deg45: calibPointSchema,
@@ -93,13 +92,13 @@ const ultrasonicSchema = new mongoose.Schema({
     deg70: calibPointSchema
   },
 
-  // 🟢 OBSERVATIONS
+  // OBSERVATIONS
   observations: {
     type: [observationSchema],
     default: []
   },
 
-  // 🟢 FINAL SECTION
+  // FINAL SECTION
   finalSection: {
     examinedBy: { type: String },
     customer: {
@@ -131,7 +130,7 @@ const ultrasonicSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 META
+  // META
   status: {
     type: String,
     enum: ["draft", "final"],
@@ -144,3 +143,4 @@ export default mongoose.model(
   "UltrasonicTestingReport",
   ultrasonicSchema
 );
+

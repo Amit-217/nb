@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+﻿import mongoose from "mongoose";
 
 const observationSchema = new mongoose.Schema({
   srNo: { type: Number },
@@ -11,17 +11,15 @@ const observationSchema = new mongoose.Schema({
 
   quantity: { type: Number },
 
-  evaluation: {
+  interpretation: {
     type: String,
     enum: ["No relevant Indication Found", "Relevant Indication Found"]
   },
 
-  result: {
+  evaluation: {
     type: String,
     enum: ["Accepted", "Not Accepted"]
-  },
-
-  remark: { type: String }
+  }
 
 }, { _id: false });
 
@@ -29,14 +27,14 @@ const magneticParticleSchema = new mongoose.Schema({
 
 
   customerId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Customer",
-  required: true
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    required: true
   },
-  reportType:{type:String,default:"MPT"},
+  reportType: { type: String, default: "MPT" },
   reportNo: { type: String, required: true },
 
-  // 🟢 JOB DETAILS
+  // JOB DETAILS
   jobDetails: {
     customer: { type: String },
     client: { type: String },
@@ -71,7 +69,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 EQUIPMENT DETAILS
+  // EQUIPMENT DETAILS
   equipmentDetails: {
     equipmentType: {
       type: String,
@@ -87,7 +85,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 MEDIUM DETAILS
+  // MEDIUM DETAILS
   mediumDetails: {
     blackInk: {
       manufacturer: { type: String },
@@ -101,7 +99,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 METHOD DESCRIPTION
+  // METHOD DESCRIPTION
   methodDescription: {
     method: {
       type: String,
@@ -138,13 +136,13 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 OBSERVATIONS (MULTIPLE)
+  // OBSERVATIONS (MULTIPLE)
   observations: {
     type: [observationSchema],
     default: []
   },
 
-  // 🟢 FINAL SECTION
+  // FINAL SECTION
   finalSection: {
     examinedBy: { type: String },
 
@@ -177,7 +175,7 @@ const magneticParticleSchema = new mongoose.Schema({
     }
   },
 
-  // 🟢 META
+  // META
   formatNo: { type: String },
 
   status: {

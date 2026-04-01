@@ -19,8 +19,8 @@ const vsscUtSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Customer",
     required: true
-    },
-    reportType:{type:String,default:"VSSCUT"},
+  },
+  reportType: { type: String, default: "VSSCUT" },
 
   reportNo: { type: String, required: true },
 
@@ -69,62 +69,63 @@ const vsscUtSchema = new mongoose.Schema({
     identificationNoOfRefBlock: {
       angle: { type: String },
       normal: {
-        type: String}
+        type: String
+      }
     }
   },
 
   // 🟢 ANGLE PROBE CALIBRATION
-angleProbeCalibration: {
+  angleProbeCalibration: {
 
-  frequency: { type: String },
+    frequency: { type: String },
 
-  size: { type: String },
+    size: { type: String },
 
-  type: { type: String },
+    type: { type: String },
 
-  probe45SerialNo: { type: String },
-  probe60SerialNo: { type: String },
-  probe70SerialNo: { type: String },
+    probe45SerialNo: { type: String },
+    probe60SerialNo: { type: String },
+    probe70SerialNo: { type: String },
 
-  // Flat calibration table keyed by probe-mode (45L, 45T, 60L, 60T, 70L, 70T)
-  calibTable: { type: mongoose.Schema.Types.Mixed },
+    // Flat calibration table keyed by probe-mode (45L, 45T, 60L, 60T, 70L, 70T)
+    calibTable: { type: mongoose.Schema.Types.Mixed },
 
-  probes: [
-    {
-      angle: { type: String },   // 45, 60, 70
-      serialNo: { type: String }, // 63230, etc.
+    probes: [
+      {
+        angle: { type: String },   // 45, 60, 70
+        serialNo: { type: String }, // 63230, etc.
 
-      modes: [
-        {
-          mode: { type: String }, // L / T
+        modes: [
+          {
+            mode: { type: String }, // L / T
 
-          values: [
-            {
-              skip: { type: String },   // 1/2, 1, 1.5, 2
-              bp: { type: String },
-              mm: { type: String },
-              fsh: { type: String }
-            }
-          ]
-        }
-      ]
-    }
-  ],
+            values: [
+              {
+                skip: { type: String },   // 1/2, 1, 1.5, 2
+                bp: { type: String },
+                mm: { type: String },
+                fsh: { type: String }
+              }
+            ]
+          }
+        ]
+      }
+    ],
 
-  dacDb: [
-    {
-      probe: { type: String }, // 45L, 45T etc.
-      value: { type: String }
-    }
-  ],
+    dacDb: [
+      {
+        probe: { type: String }, // 45L, 45T etc.
+        value: { type: String }
+      }
+    ],
 
-  scanningDb: [
-    {
-      probe: { type: String },
-      value: { type: String }
-    }
-  ]
-},
+    scanningDb: [
+      {
+        probe: { type: String },
+        value: { type: String }
+      }
+    ]
+  },
 
   // 🟢 NORMAL PROBE CALIBRATION
   normalProbeCalibration: {
@@ -137,18 +138,18 @@ angleProbeCalibration: {
     scanningDb: { type: String }
   },
 
-  // 🟢 FINAL RESULT
+  // 🟢 FINAL EVALUATION
   disposition: {
     type: String,
     enum: ["ACCEPTED", "NOT ACCEPTED"]
   },
 
-  remarks: {
+  evaluation: {
     type: String,
   },
 
   // 🟢 SIGNATURE SECTION
-    finalSection: {
+  finalSection: {
 
     examinedBy: { type: String },
 

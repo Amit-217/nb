@@ -9,7 +9,7 @@ const headerSchema = new mongoose.Schema({
   weldJointAWS: String,
   weldingProcess: String,
   qualityRequirementsSection: String,
-  remarks: String
+  evaluation: String
 }, { _id: false });
 
 const tableRowSchema = new mongoose.Schema({
@@ -37,8 +37,8 @@ const tableRowSchema = new mongoose.Schema({
     fromY: String
   },
 
-  discontinuityEvaluation: String,
-  remarks: String
+  discontinuityInterpretation: String,
+  evaluation: String
 }, { _id: false });
 
 const footerSchema = new mongoose.Schema({
@@ -51,13 +51,13 @@ const footerSchema = new mongoose.Schema({
 }, { _id: false });
 
 const awsUTSchema = new mongoose.Schema({
-    
+
   customerId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Customer",
-  required: true
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    required: true
   },
-  reportType:{type:String,default:"AWSUT"},
+  reportType: { type: String, default: "AWSUT" },
 
 
   header: headerSchema,
