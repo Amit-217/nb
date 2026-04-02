@@ -14,6 +14,7 @@ export const createTaskSchema = z.object({
             { message: 'Invalid due date format' }
         ).optional(),
         status: z.enum(['ASSIGNED', 'IN_PROGRESS', 'COMPLETED']).optional(),
+        isArchived: z.boolean().optional(),
     }),
 });
 
@@ -31,5 +32,6 @@ export const updateTaskSchema = z.object({
             { message: 'Invalid due date format' }
         ).optional(),
         status: z.enum(['ASSIGNED', 'IN_PROGRESS', 'COMPLETED']).optional(),
+        isArchived: z.boolean().optional(),
     }),
 });
