@@ -503,3 +503,10 @@
 2026-03-30 19:02:32 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-02.uapsyr0.mongodb.net
 2026-03-30 19:02:32 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-02.uapsyr0.mongodb.net
 2026-03-30 19:02:32 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-02.uapsyr0.mongodb.net
+2026-03-31 12:58:29 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net
+2026-03-31 12:58:29 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net
+2026-03-31 12:59:26 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net
+2026-03-31 12:59:26 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net
+2026-03-31 13:00:26 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net
+2026-03-31 13:00:26 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net
+2026-03-31 16:11:28 [error]: CRITICAL ERROR 💥: getaddrinfo ENOTFOUND ac-nurmgsr-shard-00-00.uapsyr0.mongodb.net

@@ -21,7 +21,7 @@ export const updateTask = catchAsync(async (req, res, next) => {
 });
 
 export const getTasks = catchAsync(async (req, res, next) => {
-    const tasks = await taskService.getTasksService(req.user);
+    const tasks = await taskService.getTasksService(req.user, req.query);
     res.status(200).json({
         success: true,
         message: 'Tasks fetched successfully',
@@ -52,5 +52,14 @@ export const deleteTask = catchAsync(async (req, res, next) => {
     res.status(200).json({
         success: true,
         message: 'Task deleted successfully'
+    });
+});
+
+export const archiveTask = catchAsync(async (req, res, next) => {
+    const task = await taskService.archiveTaskService(req.params.id, req.user);
+    res.status(200).json({
+        success: true,
+        message: 'Task archived successfully',
+        data: task
     });
 });
