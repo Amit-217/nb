@@ -110,24 +110,18 @@ const getFinancialYear = () => {
 };
 
 /**
- * Generate numeric Service Quotation No
+ * Generate Quotation No like NIIT/QUO/26-27/008
+ * Uses a shared counter per financial year (resets each FY)
  */
-export const generateServiceQuotationNo = async () => {
-    const seq = await getNextSequence('SERVICE_QUOTATION');
+const generateFormalQuotationNo = async () => {
     const fy = getFinancialYear();
+    const seq = await getNextSequence(`QUO_${fy}`);
     const padded = String(seq).padStart(3, '0');
-    return `QUO/${fy}/${padded}`;
+    return `NIIT/QUO/${fy}/${padded}`;
 };
 
-/**
- * Generate numeric Training Quotation No
- */
-export const generateTrainingQuotationNo = async () => {
-    const seq = await getNextSequence('TRAINING_QUOTATION');
-    const fy = getFinancialYear();
-    const padded = String(seq).padStart(3, '0');
-    return `QUO/${fy}/${padded}`;
-};
+export const generateServiceQuotationNo = generateFormalQuotationNo;
+export const generateTrainingQuotationNo = generateFormalQuotationNo;
 
 /**
  * Generate report number like NIIT/VP/MT/25-26/0001
