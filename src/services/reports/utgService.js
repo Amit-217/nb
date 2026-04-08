@@ -7,7 +7,7 @@ export const createUTGReportService = async (body) => {
     const { customerId } = body;
     if (!customerId) throw new AppError("Customer ID is required", 400);
 
-    const customer = await Customer.findById(customerId);
+    const customer = await Customer.findOne({ _id: customerId, isDeleted: { $ne: true } });
     if (!customer) throw new AppError("Customer not found", 404);
     if (!customer.shortCode) throw new AppError("Customer short code is missing. Please update the customer first.", 400);
 
@@ -18,7 +18,7 @@ export const createUTGReportService = async (body) => {
 
 export const getAllUTGReportsService = async (query = {}) => {
     const { page = 1, limit = 10, search, customerId, status } = query;
-    const filter = {};
+    const filter = { isDeleted: { $ne: true } };
 
     if (customerId) filter.customerId = customerId;
     if (status) filter.status = status;
@@ -49,19 +49,19 @@ export const getAllUTGReportsService = async (query = {}) => {
 };
 
 export const getUTGReportByIdService = async (reportId) => {
-    const report = await UTGReport.findById(reportId).populate("customerId");
+    const report = await UTGReport.findOne({ _id: reportId, isDeleted: { $ne: true } }).populate("customerId");
     if (!report) throw new AppError("UTG Report not found", 404);
     return report;
 };
 
 export const updateUTGReportService = async (reportId, body) => {
-    const report = await UTGReport.findByIdAndUpdate(reportId, body, { new: true, runValidators: true });
+    const report = await UTGReport.findOneAndUpdate({ _id: reportId, isDeleted: { $ne: true } }, body, { new: true, runValidators: true });
     if (!report) throw new AppError("UTG Report not found", 404);
     return report;
 };
 
 export const deleteUTGReportService = async (reportId) => {
-    const report = await UTGReport.findByIdAndDelete(reportId);
+    const report = await UTGReport.findOneAndUpdate({ _id: reportId, isDeleted: { $ne: true } }, { isDeleted: true }, { new: true });
     if (!report) throw new AppError("UTG Report not found", 404);
     return report;
 };

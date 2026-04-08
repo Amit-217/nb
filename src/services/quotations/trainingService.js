@@ -2,9 +2,29 @@ import TrainingQuotation from "../../models/quotations/trainingModel.js";
 import AppError from "../../utils/AppError.js";
 import { generateTrainingQuotationNo } from "../../utils/idGenerator.js";
 
+const enforceTrainingQuotationMath = (body) => {
+    let subtotal = 0;
+    if (body.services && Array.isArray(body.services)) {
+        body.services = body.services.map(s => {
+            const qty = s.quantity || 1;
+            const pr = s.price || 0;
+            const amt = qty * pr;
+            subtotal += amt;
+            return { ...s, amount: amt };
+        });
+    }
+    body.subtotal = subtotal;
+    const gstPercent = body.gstPercentage !== undefined ? body.gstPercentage : 18;
+    const gstAmount = (subtotal * gstPercent) / 100;
+    body.gstAmount = gstAmount;
+    body.totalAmount = subtotal + gstAmount;
+    return body;
+};
+
 export const createTrainingQuotation = async (body) => {
+    const rawBody = enforceTrainingQuotationMath({ ...body });
     const quotationNo = await generateTrainingQuotationNo();
-    const quotation = await TrainingQuotation.create({ ...body, quotationNo });
+    const quotation = await TrainingQuotation.create({ ...rawBody, quotationNo });
     return quotation;
 };
 
@@ -49,9 +69,10 @@ export const getTrainingQuotationById = async (id) => {
 };
 
 export const updateTrainingQuotation = async (id, body) => {
+    const rawBody = enforceTrainingQuotationMath({ ...body });
     const quotation = await TrainingQuotation.findOneAndUpdate(
         { _id: id, isDeleted: false },
-        body,
+        rawBody,
         { new: true, runValidators: true }
     );
     if (!quotation) throw new AppError("Training Quotation not found", 404);

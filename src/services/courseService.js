@@ -124,6 +124,8 @@ export const getCourseByIdService = async (courseId) => {
   return course;
 };
 
+import Admission from "../models/admissionModel.js";
+
 export const permanentDeleteCourseService = async (courseId) => {
   const course = await Course.findOne({ courseId });
 
@@ -136,6 +138,12 @@ export const permanentDeleteCourseService = async (courseId) => {
 
   if (batchExists) {
     throw new AppError("Course is linked with batch. Cannot permanently delete.", 403);
+  }
+
+  // Check if used in Admissions
+  const admissionExists = await Admission.findOne({ courseId: course._id, isDeleted: false });
+  if (admissionExists) {
+    throw new AppError("Course is linked with active admissions. Cannot permanently delete.", 403);
   }
 
   await course.deleteOne();

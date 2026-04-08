@@ -14,27 +14,14 @@ const logger = winston.createLogger({
     logFormat
   ),
   transports: [
-    // Standard error log
-    new winston.transports.File({ 
-      filename: path.join('logs', 'error.log'), 
-      level: 'error' 
-    }),
-    // Combined log
-    new winston.transports.File({ 
-      filename: path.join('logs', 'combined.log') 
-    }),
+    new winston.transports.Console({
+      format: combine(
+        colorize(),
+        timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+        logFormat
+      ),
+    })
   ],
 });
-
-// If we're not in production then log to the console with colors
-if (process.env.NODE_ENV !== 'production') {
-  logger.add(new winston.transports.Console({
-    format: combine(
-      colorize(),
-      timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-      logFormat
-    ),
-  }));
-}
 
 export default logger;

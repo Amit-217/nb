@@ -8,9 +8,14 @@ import AppError from '../utils/AppError.js';
 /**
  * Create a new user
  */
-export const createUser = async (data) => {
+export const createUser = async (currentUser, data) => {
   const { name, mobile, email, password, role } = data;
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = email?.trim().toLowerCase() || '';
+
+  // 🔹 Privilege Escalation Fix: Only SUPER_ADMIN can create another SUPER_ADMIN
+  if (role === 'SUPER_ADMIN' && currentUser.role !== 'SUPER_ADMIN') {
+    throw new AppError('Only a SUPER_ADMIN can create another SUPER_ADMIN.', 403);
+  }
 
   // 🔹 Check duplicate email
   const existingEmail = await User.findOne({ email: normalizedEmail });
@@ -58,7 +63,10 @@ export const createUser = async (data) => {
 export const getAllUsers = async (queryReq = {}) => {
   const page = parseInt(queryReq.page) || 1;
   const limit = parseInt(queryReq.limit) || 10;
-  const skip = (page - 1) * limit;
+  const cursor = queryReq.cursor;
+  
+  // Only apply skip if we aren't using cursor pagination
+  const skip = cursor ? 0 : (page - 1) * limit;
 
   const query = {};
 
@@ -82,14 +90,24 @@ export const getAllUsers = async (queryReq = {}) => {
     query.role = queryReq.role;
   }
 
+  // Handle cursor logic
+  if (cursor) {
+    query._id = { $lt: cursor };
+  }
+
   const [users, total] = await Promise.all([
     User.find(query)
       .select('-passwordHash')
-      .sort({ createdAt: -1 })
+      // Changed to _id sort for safe cursor pagination (works identically to createdAt)
+      .sort({ _id: -1 })
       .skip(skip)
       .limit(limit),
     User.countDocuments(query),
   ]);
+
+  // Determine the next cursor
+  const hasNextPage = users.length === limit;
+  const nextCursor = users.length > 0 ? users[users.length - 1]._id : null;
 
   return {
     users,
@@ -98,6 +116,8 @@ export const getAllUsers = async (queryReq = {}) => {
       page,
       limit,
       totalPages: Math.ceil(total / limit),
+      nextCursor,
+      hasNextPage
     },
   };
 };
@@ -128,6 +148,7 @@ export const updateUserService = async (currentUser, targetUserId, updateData) =
   }
 
   // 🔐 Role Based Rules
+  let shouldInvalidateTokens = false;
 
   // EMPLOYEE → only self update
   if (currentUser.role === 'EMPLOYEE') {
@@ -152,10 +173,19 @@ export const updateUserService = async (currentUser, targetUserId, updateData) =
     user.mobile = updateData.mobile ?? user.mobile;
 
     if (updateData.role) {
+      if (updateData.role === 'SUPER_ADMIN') {
+        throw new AppError('An ADMIN cannot promote a user to SUPER_ADMIN.', 403);
+      }
+      if (user.role !== updateData.role) {
+        shouldInvalidateTokens = true;
+      }
       user.role = updateData.role;
     }
 
     if (typeof updateData.isActive === 'boolean') {
+      if (user.isActive !== updateData.isActive && updateData.isActive === false) {
+        shouldInvalidateTokens = true;
+      }
       user.isActive = updateData.isActive;
     }
   }
@@ -166,15 +196,26 @@ export const updateUserService = async (currentUser, targetUserId, updateData) =
     user.mobile = updateData.mobile ?? user.mobile;
 
     if (updateData.role) {
+      if (user.role !== updateData.role) {
+        shouldInvalidateTokens = true;
+      }
       user.role = updateData.role;
     }
 
     if (typeof updateData.isActive === 'boolean') {
+      if (user.isActive !== updateData.isActive && updateData.isActive === false) {
+        shouldInvalidateTokens = true;
+      }
       user.isActive = updateData.isActive;
     }
   }
 
   await user.save();
+
+  // 🔥 If role was changed or user disabled, safely force logout globally
+  if (shouldInvalidateTokens) {
+    await RefreshToken.deleteMany({ userId: user._id });
+  }
 
   return user;
 };

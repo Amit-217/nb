@@ -145,6 +145,11 @@ export const updateSalaryRecordStatusService = async (id, status) => {
             { employeeId: record.employeeId, repaymentMonth: record.month },
             { isRepaid: true }
         );
+    } else if (status === 'DRAFT') {
+        await Advance.updateMany(
+            { employeeId: record.employeeId, repaymentMonth: record.month },
+            { isRepaid: false }
+        );
     }
 
     await record.populate('employeeId', 'name empId email');

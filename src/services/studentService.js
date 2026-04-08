@@ -14,6 +14,14 @@ export const createStudentService = async (body) => {
         }
     }
 
+    // 1.5 Check mobile uniqueness
+    if (studentData.mobile) {
+        const mobileExists = await Student.findOne({ mobile: studentData.mobile, isDeleted: false });
+        if (mobileExists) {
+            throw new AppError('A student with this mobile number already exists', 400);
+        }
+    }
+
     // 2. Generate unique custom ID like STU0001
     const studentId = await generateStudentId();
 
@@ -86,6 +94,13 @@ export const updateStudentService = async (id, updateData) => {
         const emailExists = await Student.findOne({ email: updateData.email, isDeleted: false, _id: { $ne: id } });
         if (emailExists) {
             throw new AppError('A student with this email already exists', 400);
+        }
+    }
+
+    if (updateData.mobile) {
+        const mobileExists = await Student.findOne({ mobile: updateData.mobile, isDeleted: false, _id: { $ne: id } });
+        if (mobileExists) {
+            throw new AppError('A student with this mobile number already exists', 400);
         }
     }
 

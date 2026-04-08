@@ -7,7 +7,7 @@ export const createVSSCUtReportService = async (body) => {
     const { customerId } = body;
     if (!customerId) throw new AppError("Customer ID is required", 400);
 
-    const customer = await Customer.findById(customerId);
+    const customer = await Customer.findOne({ _id: customerId, isDeleted: { $ne: true } });
     if (!customer) throw new AppError("Customer not found", 404);
     if (!customer.shortCode) throw new AppError("Customer short code is missing. Please update the customer first.", 400);
 
@@ -18,7 +18,7 @@ export const createVSSCUtReportService = async (body) => {
 
 export const getAllVSSCUtReportsService = async (query = {}) => {
     const { page = 1, limit = 10, search, customerId, status } = query;
-    const filter = {};
+    const filter = { isDeleted: { $ne: true } };
     
     if (customerId) filter.customerId = customerId;
     if (status) filter.status = status;
@@ -54,7 +54,7 @@ export const getAllVSSCUtReportsService = async (query = {}) => {
 };
 
 export const getVSSCUtReportByIdService = async (reportId) => {
-    const report = await VSSCUtReport.findById(reportId).populate("customerId");
+    const report = await VSSCUtReport.findOne({ _id: reportId, isDeleted: { $ne: true } }).populate("customerId");
     if (!report) {
         throw new AppError("VSSC UT Report not found", 404);
     }
@@ -62,9 +62,7 @@ export const getVSSCUtReportByIdService = async (reportId) => {
 };
 
 export const updateVSSCUtReportService = async (reportId, body) => {
-    const report = await VSSCUtReport.findByIdAndUpdate(
-        reportId,
-        body,
+    const report = await VSSCUtReport.findOneAndUpdate({ _id: reportId, isDeleted: { $ne: true } }, body,
         { new: true, runValidators: true }
     );
     if (!report) {
@@ -74,7 +72,7 @@ export const updateVSSCUtReportService = async (reportId, body) => {
 };
 
 export const deleteVSSCUtReportService = async (reportId) => {
-    const report = await VSSCUtReport.findByIdAndDelete(reportId);
+    const report = await VSSCUtReport.findOneAndUpdate({ _id: reportId, isDeleted: { $ne: true } }, { isDeleted: true }, { new: true });
     if (!report) {
         throw new AppError("VSSC UT Report not found", 404);
     }

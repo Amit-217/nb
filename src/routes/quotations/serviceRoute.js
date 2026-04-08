@@ -7,7 +7,12 @@ import {
     deleteQuotation
 } from "../../controllers/quotations/serviceController.js";
 
+import { auth } from "../../middleware/authMiddleware.js";
+
 const router = express.Router();
+
+// Secure all quotation endpoints
+router.use(auth);
 
 router.post("/", createQuotation);
 router.get("/", getQuotations);

@@ -22,6 +22,10 @@ export const createAdmissionService = async (body) => {
     }
 
     // 2. Verify math strictly on backend
+    if ((discount || 0) > totalFees) {
+        throw new AppError('Discount cannot be greater than total fees', 400);
+    }
+
     const calculatedFinal = totalFees - (discount || 0);
     if (finalPayable !== calculatedFinal) {
         throw new AppError(`finalPayable (${finalPayable}) must exactly equal totalFees - discount (${calculatedFinal})`, 400);
@@ -120,13 +124,46 @@ export const getAdmissionByIdService = async (id) => {
 };
 
 export const updateAdmissionService = async (id, updateData) => {
-    const admission = await Admission.findOneAndUpdate(
-        { _id: id, isDeleted: false },
-        updateData,
-        { new: true, runValidators: true }
-    );
-
+    const admission = await Admission.findOne({ _id: id, isDeleted: false });
     if (!admission) throw new AppError("Admission not found", 404);
+
+    // Apply strict math rules if financial data is updated
+    if (updateData.totalFees !== undefined || updateData.discount !== undefined || updateData.finalPayable !== undefined) {
+        const newTotalFees = updateData.totalFees !== undefined ? updateData.totalFees : admission.totalFees;
+        const newDiscount = updateData.discount !== undefined ? updateData.discount : admission.discount;
+        const newFinalPayable = updateData.finalPayable !== undefined ? updateData.finalPayable : admission.finalPayable;
+
+        if (newDiscount > newTotalFees) {
+            throw new AppError('Discount cannot be greater than total fees', 400);
+        }
+
+        const calculatedFinal = newTotalFees - newDiscount;
+        if (newFinalPayable !== calculatedFinal) {
+            throw new AppError(`finalPayable (${newFinalPayable}) must exactly equal totalFees - discount (${calculatedFinal})`, 400);
+        }
+
+        // Must not drop below what is already paid
+        const payments = await FeePayment.find({ admissionId: id });
+        const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+
+        if (calculatedFinal < totalPaid) {
+            throw new AppError(`Cannot update fees. The new final payable (${calculatedFinal}) is less than what the student has already paid (${totalPaid}).`, 400);
+        }
+
+        admission.totalFees = newTotalFees;
+        admission.discount = newDiscount;
+        admission.finalPayable = newFinalPayable;
+    }
+
+    // Apply standard updates
+    const safeUpdateKeys = ['studentId', 'courseId', 'batchId', 'admissionDate', 'status'];
+    for (const key of safeUpdateKeys) {
+        if (updateData[key] !== undefined) {
+            admission[key] = updateData[key];
+        }
+    }
+
+    await admission.save();
     return admission;
 };
 

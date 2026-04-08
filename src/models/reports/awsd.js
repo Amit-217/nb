@@ -18,6 +18,7 @@ const awsdSchema = new mongoose.Schema({
   evaluation: { type: String },
   observations: { type: mongoose.Schema.Types.Mixed },
   certification: { type: mongoose.Schema.Types.Mixed },
+  isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
 const AWSDReport = mongoose.model("AWSDReport", awsdSchema);

@@ -187,8 +187,9 @@ const vsscUtSchema = new mongoose.Schema({
     type: String,
     enum: ["draft", "final"],
     default: "draft"
-  }
+  },
 
+  isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
 export default mongoose.model(

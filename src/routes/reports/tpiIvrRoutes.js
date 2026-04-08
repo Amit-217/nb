@@ -6,7 +6,7 @@ import {
     updateReport,
     deleteReport,
 } from "../../controllers/reports/tpiIvrController.js";
-import { auth } from "../../middleware/authMiddleware.js";
+import { auth, authorize } from "../../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -16,6 +16,6 @@ router.post("/", createReport);
 router.get("/", getAllReports);
 router.get("/:id", getReportById);
 router.put("/:id", updateReport);
-router.delete("/:id", deleteReport);
+router.delete("/:id", authorize("ADMIN", "SUPER_ADMIN"), deleteReport);
 
 export default router;
