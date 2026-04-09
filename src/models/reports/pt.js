@@ -18,7 +18,7 @@ const observationSchema = new mongoose.Schema({
 
   evaluation: {
     type: String,
-    enum: ["Accepted", "Not Accepted"]
+    enum: ["Accepted", "Not Accepted", "Rejected"]
   }
 
 }, { _id: false });
