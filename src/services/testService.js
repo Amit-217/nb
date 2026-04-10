@@ -142,16 +142,9 @@ export const sendExamInvitesService = async (testId) => {
         const student = admission.studentId;
         if (!student || !student.email) { skipped++; continue; }
 
-        let plainPassword;
-
-        // Skip randomizing the password if they already possess an internal exam credential
-        if (student.examPassword) {
-            plainPassword = "(Your Existing Portal Password)"; // Safe generic string for the email template
-        } else {
-            plainPassword = generateRandomPassword();
-            const hashed = await bcrypt.hash(plainPassword, 10);
-            await Student.findByIdAndUpdate(student._id, { examPassword: hashed });
-        }
+        const plainPassword = generateRandomPassword();
+        const hashed = await bcrypt.hash(plainPassword, 10);
+        await Student.findByIdAndUpdate(student._id, { examPassword: hashed });
 
         try {
             await sendExamInviteEmail({ student, test, plainPassword, loginUrl, testUrl });
