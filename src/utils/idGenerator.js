@@ -86,14 +86,6 @@ export const generateQuotationNo = async () => {
 };
 
 /**
- * Generate Invoice No like INV0001
- */
-export const generateInvoiceNo = async () => {
-  const seq = await getNextSequence('INV');
-  return `INV${String(seq).padStart(4, '0')}`;
-};
-
-/**
  * Get Financial Year string like '26-27'
  * Financial year in India is from April 1st to March 31st.
  */
@@ -122,6 +114,17 @@ const generateFormalQuotationNo = async () => {
 
 export const generateServiceQuotationNo = generateFormalQuotationNo;
 export const generateTrainingQuotationNo = generateFormalQuotationNo;
+
+/**
+ * Generate Invoice No like NIIT/INV/26-27/001
+ * Counter resets each financial year.
+ */
+export const generateInvoiceNo = async () => {
+    const fy = getFinancialYear();
+    const seq = await getNextSequence(`INV_${fy}`);
+    const padded = String(seq).padStart(3, '0');
+    return `NIIT/INV/${fy}/${padded}`;
+};
 
 /**
  * Generate report number like NIIT/VP/MT/25-26/0001

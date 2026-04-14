@@ -15,14 +15,23 @@ const enforceInvoiceMath = (body) => {
     }
     body.subtotal = subtotal;
     const discount = body.discount || 0;
-    const taxPercent = body.taxPercent || 0;
-
     const afterDiscount = subtotal - discount;
-    const taxAmount = (afterDiscount * taxPercent) / 100;
-    body.taxAmount = taxAmount;
-    body.totalAmount = afterDiscount + taxAmount;
-    
-    // Safety fallback
+
+    // GST calculation
+    const cgstRate = body.cgst?.rate || 0;
+    const sgstRate = body.sgst?.rate || 0;
+    const igstRate = body.igst?.rate || 0;
+
+    body.cgst = { rate: cgstRate, amount: (afterDiscount * cgstRate) / 100 };
+    body.sgst = { rate: sgstRate, amount: (afterDiscount * sgstRate) / 100 };
+    body.igst = { rate: igstRate, amount: (afterDiscount * igstRate) / 100 };
+
+    const totalTax = body.cgst.amount + body.sgst.amount + body.igst.amount;
+    const transport = body.transportationCharges || 0;
+    const roundedOff = body.roundedOff || 0;
+
+    body.totalAmount = afterDiscount + totalTax;
+    body.grandTotal = body.totalAmount + transport + roundedOff;
     body.paidAmount = body.paidAmount || 0;
 
     return body;
@@ -81,11 +90,15 @@ export const updateInvoiceService = async (id, body) => {
         throw new AppError(`Cannot edit a ${invoiceRecord.status} invoice.`, 403);
     }
 
-    const rawBody = enforceInvoiceMath({ ...body });
+    // Prevent invoiceNo from being changed
+    delete body.invoiceNo;
+
+    // Only recalculate financials if items are being updated
+    const rawBody = body.items ? enforceInvoiceMath({ ...body }) : { ...body };
 
     const invoice = await Invoice.findOneAndUpdate(
         { _id: id, isDeleted: false },
-        rawBody,
+        { $set: rawBody },
         { new: true, runValidators: true }
     );
     if (!invoice) throw new AppError("Invoice not found", 404);
