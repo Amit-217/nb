@@ -99,6 +99,7 @@ const invoiceSchema = new mongoose.Schema(
         },
 
         notes: { type: String, default: null },
+        showTotalAmounts: { type: Boolean, default: true },
         isDeleted: { type: Boolean, default: false }
     },
     {
