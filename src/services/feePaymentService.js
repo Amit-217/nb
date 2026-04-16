@@ -42,8 +42,8 @@ export const payFeeService = async (admissionId, body) => {
     if (!admission) {
         throw new AppError("Admission not found", 404);
     }
-    if (admission.status === 'Cancelled') {
-        throw new AppError("Cannot process payments for a Cancelled admission.", 400);
+    if (admission.status !== 'Active') {
+        throw new AppError(`Cannot process payments for a ${admission.status} admission. Must be Active.`, 400);
     }
 
     // 2. Load Existing Payments to enforce Rules
@@ -98,8 +98,8 @@ export const payRemainingFeeService = async (admissionId, body) => {
     if (!admission) {
         throw new AppError("Admission not found", 404);
     }
-    if (admission.status === 'Cancelled') {
-        throw new AppError("Cannot process payments for a Cancelled admission.", 400);
+    if (admission.status !== 'Active') {
+        throw new AppError(`Cannot process payments for a ${admission.status} admission. Must be Active.`, 400);
     }
 
     // 2. Load Existing Payments and calculate pending amount

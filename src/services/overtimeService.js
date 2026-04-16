@@ -32,6 +32,11 @@ export const markOvertimeService = async (body, adminId) => {
     const overtimeDate = new Date(date);
     overtimeDate.setUTCHours(0, 0, 0, 0);
 
+    const now = new Date();
+    if (overtimeDate > now) {
+        throw new AppError("Cannot log overtime for future dates.", 400);
+    }
+
     // Validate Employee Extra Check
     const employee = await User.findById(employeeId);
     if (!employee) throw new AppError("Employee not found", 404);

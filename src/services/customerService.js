@@ -1,5 +1,8 @@
 import Customer from "../models/customerModel.js";
 import AppError from "../utils/AppError.js";
+import Invoice from "../models/invoiceModel.js";
+import ServiceQuotation from "../models/quotations/serviceModel.js";
+import TrainingQuotation from "../models/quotations/trainingModel.js";
 
 export const createCustomerService = async (body) => {
     const customer = await Customer.create(body);
@@ -60,6 +63,20 @@ export const updateCustomerService = async (customerId, body) => {
 };
 
 export const deleteCustomerService = async (customerId) => {
+    // 1. Verify if customer is linked to active financial documents
+    const activeInvoices = await Invoice.findOne({ customerId, isDeleted: false });
+    if (activeInvoices) {
+        throw new AppError("Cannot delete a customer with active invoices.", 403);
+    }
+    const activeServiceQuotes = await ServiceQuotation.findOne({ customerId, isDeleted: false });
+    if (activeServiceQuotes) {
+        throw new AppError("Cannot delete a customer with active service quotations.", 403);
+    }
+    const activeTrainingQuotes = await TrainingQuotation.findOne({ customerId, isDeleted: false });
+    if (activeTrainingQuotes) {
+        throw new AppError("Cannot delete a customer with active training quotations.", 403);
+    }
+
     const customer = await Customer.findOneAndUpdate(
         { _id: customerId, isDeleted: false },
         { isDeleted: true },

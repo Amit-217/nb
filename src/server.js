@@ -1,7 +1,11 @@
 import 'dotenv/config';
+import { validateEnv } from './config/envValidation.js';
+
+// Validate environment variables immediately
+validateEnv();
+
 import app from './app.js';
 import { connectDB } from './config/db.js';
-
 const PORT = process.env.PORT || 3000;
 
 const start = async () => {

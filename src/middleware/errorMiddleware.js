@@ -51,7 +51,7 @@ const globalErrorHandler = (err, req, res, next) => {
     } else {
         // Mongoose duplicate key
         if (err.code === 11000) {
-            const value = err.errmsg.match(/(["'])(\\?.)*?\1/)[0];
+            const value = Object.values(err.keyValue)[0];
             const message = `Duplicate field value: ${value}. Please use another value!`;
             err = new AppError(message, 400);
         }

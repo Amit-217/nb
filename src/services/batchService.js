@@ -83,6 +83,8 @@ export const softDeleteBatchService = async (batchId) => {
   return batch;
 };
 
+import Admission from "../models/admissionModel.js";
+
 export const permanentDeleteBatchService = async (batchId) => {
   const batch = await Batch.findOne({ batchId });
 
@@ -90,12 +92,17 @@ export const permanentDeleteBatchService = async (batchId) => {
     throw new AppError("Batch not found", 404);
   }
 
+  // Check if used in Admissions
+  const admissionExists = await Admission.findOne({ batchId: batch._id, isDeleted: false });
+  if (admissionExists) {
+    throw new AppError("Batch is linked to active admissions. Cannot permanently delete.", 403);
+  }
+
   await batch.deleteOne();
 
   return true;
 };
 
-import Admission from "../models/admissionModel.js";
 
 /* -------------------- GET ALL (Paginated) -------------------- */
 export const getAllBatchesService = async (query = {}) => {

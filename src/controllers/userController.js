@@ -20,7 +20,7 @@ export const getStaffProfile = catchAsync(async (req, res) => {
 });
 
 export const createUserController = catchAsync(async (req, res) => {
-  const user = await createUser(req.body);
+  const user = await createUser(req.user, req.body);
   return res.status(201).json({
     success: true,
     message: 'User created successfully.',

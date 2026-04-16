@@ -144,7 +144,6 @@ export const sendExamInvitesService = async (testId) => {
 
         const plainPassword = generateRandomPassword();
         const hashed = await bcrypt.hash(plainPassword, 10);
-
         await Student.findByIdAndUpdate(student._id, { examPassword: hashed });
 
         try {

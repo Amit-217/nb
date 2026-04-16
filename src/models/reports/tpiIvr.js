@@ -30,6 +30,7 @@ const tpiIvrSchema = new mongoose.Schema({
   referenceDocuments: { type: mongoose.Schema.Types.Mixed },
   calibrationStatus: { type: mongoose.Schema.Types.Mixed },
   signatures: { type: mongoose.Schema.Types.Mixed },
+  isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
 const TPIIVRReport = mongoose.model("TPIIVRReport", tpiIvrSchema);

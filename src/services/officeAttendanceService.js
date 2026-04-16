@@ -7,6 +7,11 @@ export const markAttendanceService = async (body, adminId) => {
     const attendanceDate = new Date(date);
     attendanceDate.setUTCHours(0, 0, 0, 0);
 
+    const now = new Date();
+    if (attendanceDate > now) {
+        throw new AppError("Cannot mark attendance for future dates.", 400);
+    }
+
     // Check if user exists
     const employee = await User.findById(employeeId);
     if (!employee) throw new AppError("Employee not found", 404);
@@ -47,6 +52,11 @@ export const bulkMarkAttendanceService = async (body, adminId) => {
     const { attendances, date } = body;
     const attendanceDate = new Date(date);
     attendanceDate.setUTCHours(0, 0, 0, 0);
+
+    const now = new Date();
+    if (attendanceDate > now) {
+        throw new AppError("Cannot bulk mark attendance for future dates.", 400);
+    }
 
     const yearStart = new Date(Date.UTC(attendanceDate.getUTCFullYear(), 0, 1));
     const yearEnd = new Date(Date.UTC(attendanceDate.getUTCFullYear(), 11, 31, 23, 59, 59, 999));

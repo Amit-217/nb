@@ -7,7 +7,7 @@ export const createPTReportService = async (body) => {
     const { customerId } = body;
     if (!customerId) throw new AppError("Customer ID is required", 400);
 
-    const customer = await Customer.findById(customerId);
+    const customer = await Customer.findOne({ _id: customerId, isDeleted: { $ne: true } });
     if (!customer) throw new AppError("Customer not found", 404);
     if (!customer.shortCode) throw new AppError("Customer short code is missing. Please update the customer first.", 400);
 
@@ -18,7 +18,7 @@ export const createPTReportService = async (body) => {
 
 export const getAllPTReportsService = async (query = {}) => {
     const { page = 1, limit = 10, search, customerId, status } = query;
-    const filter = {};
+    const filter = { isDeleted: { $ne: true } };
     
     if (customerId) filter.customerId = customerId;
     if (status) filter.status = status;
@@ -54,7 +54,7 @@ export const getAllPTReportsService = async (query = {}) => {
 };
 
 export const getPTReportByIdService = async (reportId) => {
-    const report = await PTReport.findById(reportId).populate("customerId");
+    const report = await PTReport.findOne({ _id: reportId, isDeleted: { $ne: true } }).populate("customerId");
     if (!report) {
         throw new AppError("PT Report not found", 404);
     }
@@ -62,9 +62,7 @@ export const getPTReportByIdService = async (reportId) => {
 };
 
 export const updatePTReportService = async (reportId, body) => {
-    const report = await PTReport.findByIdAndUpdate(
-        reportId,
-        body,
+    const report = await PTReport.findOneAndUpdate({ _id: reportId, isDeleted: { $ne: true } }, body,
         { new: true, runValidators: true }
     );
     if (!report) {
@@ -74,7 +72,7 @@ export const updatePTReportService = async (reportId, body) => {
 };
 
 export const deletePTReportService = async (reportId) => {
-    const report = await PTReport.findByIdAndDelete(reportId);
+    const report = await PTReport.findOneAndUpdate({ _id: reportId, isDeleted: { $ne: true } }, { isDeleted: true }, { new: true });
     if (!report) {
         throw new AppError("PT Report not found", 404);
     }

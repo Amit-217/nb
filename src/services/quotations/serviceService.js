@@ -2,9 +2,33 @@ import ServiceQuotation from "../../models/quotations/serviceModel.js";
 import AppError from "../../utils/AppError.js";
 import { generateServiceQuotationNo } from "../../utils/idGenerator.js";
 
+const enforceServiceQuotationMath = (body) => {
+    let subtotal = 0;
+    if (body.services && Array.isArray(body.services)) {
+        body.services = body.services.map(s => {
+            const qty = s.quantity || 1;
+            const pr = s.price || 0;
+            const amt = qty * pr;
+            subtotal += amt;
+            return { ...s, amount: amt };
+        });
+    }
+    const ext = body.extraCharges || {};
+    const extraTotal = (ext.transportation || 0) + (ext.lodging || 0) + (ext.boarding || 0) + (ext.minimumVisit || 0);
+    subtotal += extraTotal;
+
+    body.subtotal = subtotal;
+    const gstPercent = body.gstPercentage !== undefined ? body.gstPercentage : 18;
+    const gstAmount = (subtotal * gstPercent) / 100;
+    body.gstAmount = gstAmount;
+    body.totalAmount = subtotal + gstAmount;
+    return body;
+};
+
 export const createServiceQuotation = async (body) => {
+    const rawBody = enforceServiceQuotationMath({ ...body });
     const quotationNo = await generateServiceQuotationNo();
-    const quotation = await ServiceQuotation.create({ ...body, quotationNo });
+    const quotation = await ServiceQuotation.create({ ...rawBody, quotationNo });
     return quotation;
 };
 
@@ -49,9 +73,10 @@ export const getServiceQuotationById = async (id) => {
 };
 
 export const updateServiceQuotation = async (id, body) => {
+    const rawBody = enforceServiceQuotationMath({ ...body });
     const quotation = await ServiceQuotation.findOneAndUpdate(
         { _id: id, isDeleted: false },
-        body,
+        rawBody,
         { new: true, runValidators: true }
     );
     if (!quotation) throw new AppError("Service Quotation not found", 404);

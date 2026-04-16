@@ -23,6 +23,8 @@ export const updateTestSchema = z.object({
         passingMarks: z.number().min(1).optional(),
         passingPercentage: z.number().min(1).max(100).optional(),
         isActive: z.boolean().optional(),
+        startTime: z.string().datetime().optional(),
+        endTime: z.string().datetime().optional(),
     })
 });
 

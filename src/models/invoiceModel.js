@@ -4,10 +4,19 @@ const lineItemSchema = new mongoose.Schema(
     {
         srNo: { type: Number },
         description: { type: String, required: true },
+        hsnSac: { type: String, default: null },
         quantity: { type: Number, default: 1 },
         unit: { type: String, default: "Nos" },
         unitPrice: { type: Number, required: true },
         amount: { type: Number, required: true }
+    },
+    { _id: false }
+);
+
+const taxDetailSchema = new mongoose.Schema(
+    {
+        rate: { type: Number, default: 0 },
+        amount: { type: Number, default: 0 }
     },
     { _id: false }
 );
@@ -41,34 +50,36 @@ const invoiceSchema = new mongoose.Schema(
             type: String,
             default: null
         },
+
+        // Invoice reference fields
+        deliveryNote: { type: String, default: null },
+        supplierRef: { type: String, default: null },
+        buyerOrderNo: { type: String, default: null },
+        documentNo: { type: String, default: null },
+        dispatchedThrough: { type: String, default: null },
+        destination: { type: String, default: null },
+        termsOfDelivery: { type: String, default: null },
+
         items: {
             type: [lineItemSchema],
             default: []
         },
-        subtotal: {
-            type: Number,
-            default: 0
-        },
-        discount: {
-            type: Number,
-            default: 0
-        },
-        taxPercent: {
-            type: Number,
-            default: 0
-        },
-        taxAmount: {
-            type: Number,
-            default: 0
-        },
-        totalAmount: {
-            type: Number,
-            default: 0
-        },
-        paidAmount: {
-            type: Number,
-            default: 0
-        },
+
+        // Financials
+        subtotal: { type: Number, default: 0 },
+        discount: { type: Number, default: 0 },
+        cgst: { type: taxDetailSchema, default: () => ({}) },
+        sgst: { type: taxDetailSchema, default: () => ({}) },
+        igst: { type: taxDetailSchema, default: () => ({}) },
+        transportationCharges: { type: Number, default: 0 },
+        roundedOff: { type: Number, default: 0 },
+        totalAmount: { type: Number, default: 0 },
+        grandTotal: { type: Number, default: 0 },
+        paidAmount: { type: Number, default: 0 },
+
+        amountInWords: { type: String, default: null },
+        taxAmountInWords: { type: String, default: null },
+
         status: {
             type: String,
             enum: ["Draft", "Sent", "Paid", "Partial", "Cancelled"],
@@ -76,17 +87,20 @@ const invoiceSchema = new mongoose.Schema(
         },
         paymentMode: {
             type: String,
-            enum: ["Cash", "UPI", "Bank Transfer", "Cheque"],
+            enum: ["Cash", "UPI", "Bank Transfer", "Cheque", "Immediate", "30 Days", "45 Days"],
             default: null
         },
-        notes: {
-            type: String,
-            default: null
+
+        bankDetails: {
+            bankName: { type: String, default: null },
+            accountNumber: { type: String, default: null },
+            ifscCode: { type: String, default: null },
+            branch: { type: String, default: null }
         },
-        isDeleted: {
-            type: Boolean,
-            default: false
-        }
+
+        notes: { type: String, default: null },
+        showTotalAmounts: { type: Boolean, default: true },
+        isDeleted: { type: Boolean, default: false }
     },
     {
         timestamps: true,

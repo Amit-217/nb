@@ -66,6 +66,7 @@ export const submitTestService = async (identifier, studentId, answers) => {
     const attempt = await TestAttempt.findOne({ testId, studentId });
     if (!attempt) throw new AppError('No active attempt found.', 404);
     if (attempt.submittedAt) throw new AppError('Test already submitted.', 400);
+
     const questions = await Question.find({ testId });
 
     // Detailed Calculation
