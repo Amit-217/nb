@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import SalaryRecord from '../models/salaryRecordModel.js';
 import User from '../models/userModel.js';
 import SalaryConfig from '../models/salaryConfigModel.js';
@@ -6,18 +7,10 @@ import Overtime from '../models/overtimeModel.js';
 import Advance from '../models/advanceModel.js';
 import AppError from '../utils/AppError.js';
 
-export const generateSalaryService = async (body, adminId) => {
-    const { employeeId, month, note } = body;
-
+const calculateSalaryDetails = async (employeeId, month) => {
     // 1. Validate Employee
     const employee = await User.findById(employeeId);
     if (!employee) throw new AppError('Employee not found', 404);
-
-    // 2. Check if Salary for this month already exists
-    const existingRecord = await SalaryRecord.findOne({ employeeId, month });
-    if (existingRecord) {
-        throw new AppError('Salary record for this month has already been generated', 400);
-    }
 
     // Calculate strict date bounds for the provided month YYYY-MM
     const [yearStr, monthStr] = month.split('-');
@@ -26,20 +19,9 @@ export const generateSalaryService = async (body, adminId) => {
 
     const startDate = new Date(Date.UTC(year, monthNum - 1, 1));
     const endDate = new Date(Date.UTC(year, monthNum, 0, 23, 59, 59, 999));
+    const daysInMonth = new Date(year, monthNum, 0).getDate();
 
-    // 2.5 Ensure salary is not generated for future months and only at the end of the target month
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1;
-
-    // Restriction: Salary for a month can ONLY be generated once that month is fully over.
-    // (i.e., on or after the 1st day of the next month)
-    if (year > currentYear || (year === currentYear && monthNum >= currentMonth)) {
-        throw new AppError('Salary for the current month can only be generated after the month is complete (from the 1st of the next month).', 400);
-    }
-
-    // 3. Fetch Applicable Salary Config
-    // Needs to be effective on or before the END of the target month
+    // 2. Fetch Applicable Salary Config
     const activeSalary = await SalaryConfig.findOne({
         employeeId,
         effectiveFrom: { $lte: endDate }
@@ -50,18 +32,44 @@ export const generateSalaryService = async (body, adminId) => {
     }
 
     const baseSalary = activeSalary.monthlySalary;
-    const perDaySalary = baseSalary / 30;
+    
+    // NEW LOGIC: Deductions use actual calendar days, OT uses fixed 30 days
+    const perDaySalaryForDeduction = baseSalary / daysInMonth;
+    const perDaySalaryForOT = baseSalary / 30;
 
-    // 4. Calculate ABSENT days
-    const fullAbsent = await OfficeAttendance.countDocuments({
-        employeeId,
-        status: 'ABSENT',
-        date: { $gte: startDate, $lte: endDate }
+    // 3. Calculate Attendance counts
+    const attendanceCounts = await OfficeAttendance.aggregate([
+        {
+            $match: {
+                employeeId: new mongoose.Types.ObjectId(employeeId),
+                date: { $gte: startDate, $lte: endDate }
+            }
+        },
+        {
+            $group: {
+                _id: '$status',
+                count: { $sum: 1 }
+            }
+        }
+    ]);
+
+    const counts = {
+        PRESENT: 0,
+        HOLIDAY: 0,
+        LEAVE: 0,
+        ABSENT: 0
+    };
+
+    attendanceCounts.forEach(c => {
+        if (counts.hasOwnProperty(c._id)) {
+            counts[c._id] = c.count;
+        }
     });
 
-    const totalAbsentImpact = fullAbsent;
+    const payableDays = counts.PRESENT + counts.HOLIDAY + counts.LEAVE;
+    const totalAbsent = counts.ABSENT;
 
-    // 5. Aggregate Overtime (Only APPROVED)
+    // 4. Aggregate Overtime (Only APPROVED)
     const overtimeRecords = await Overtime.find({
         employeeId,
         date: { $gte: startDate, $lte: endDate },
@@ -69,9 +77,12 @@ export const generateSalaryService = async (body, adminId) => {
     });
 
     const overtimeUnits = overtimeRecords.reduce((sum, record) => sum + record.units, 0);
-    const overtimeAmount = overtimeUnits * (activeSalary.overtimeRate || (baseSalary / 30 / 8)); // Use custom rate or estimate
+    
+    // OT uses fixed 30-day rate as requested
+    const defaultOTRate = perDaySalaryForOT / 8; // Assuming 8-hour shift units
+    const overtimeAmount = overtimeUnits * (activeSalary.overtimeRate || defaultOTRate);
 
-    // 6. Aggregate Advances (Deduct based on Repayment Month)
+    // 5. Aggregate Advances (Deduct based on Repayment Month)
     const advanceRecords = await Advance.find({
         employeeId,
         repaymentMonth: month,
@@ -80,33 +91,75 @@ export const generateSalaryService = async (body, adminId) => {
 
     const advanceTotal = advanceRecords.reduce((sum, record) => sum + record.amount, 0);
 
-    // 7. Calculate Deductions (ABSENT counts as loss of pay)
-    const deductionAmount = totalAbsentImpact * perDaySalary;
+    // 6. Calculate Net Salary
+    // NEW Logic: Earned = Payable Days * Per Day Rate
+    const earnedSalary = payableDays * perDaySalaryForDeduction;
+    const deductionAmount = totalAbsent * perDaySalaryForDeduction; // For historical display
+    
+    const netSalary = Math.max(0, earnedSalary + overtimeAmount - advanceTotal);
 
-    // 8. Calculate Final Net Salary
-    const netSalary = Math.max(0, baseSalary + overtimeAmount - deductionAmount - advanceTotal);
-
-    // 9. Save Snapshot
-    const salaryRecord = await SalaryRecord.create({
+    return {
         employeeId,
         month,
         baseSalary,
-        perDaySalary,
-        absentDays: totalAbsentImpact,
+        perDaySalary: perDaySalaryForDeduction,
+        daysInMonth,
+        payableDays,
+        absentDays: totalAbsent,
         overtimeUnits,
         overtimeAmount,
         advanceTotal,
         deductionAmount,
         netSalary,
+        employeeDetails: {
+            name: employee.name,
+            empId: employee.empId,
+            email: employee.email
+        }
+    };
+};
+
+export const generateSalaryService = async (body, adminId) => {
+    const { employeeId, month, note } = body;
+
+    // 1. Check if Salary for this month already exists
+    const existingRecord = await SalaryRecord.findOne({ employeeId, month });
+    if (existingRecord) {
+        throw new AppError('Salary record for this month has already been generated', 400);
+    }
+
+    // 2. Restriction: Salary for a month can ONLY be generated once that month is fully over.
+    const [yearStr, monthStr] = month.split('-');
+    const year = parseInt(yearStr, 10);
+    const monthNum = parseInt(monthStr, 10);
+    
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+
+    if (year > currentYear || (year === currentYear && monthNum >= currentMonth)) {
+        throw new AppError('Salary for the current month can only be generated after the month is complete.', 400);
+    }
+
+    // 3. Perform Calculations
+    const details = await calculateSalaryDetails(employeeId, month);
+
+    // 4. Save Record
+    const salaryRecord = await SalaryRecord.create({
+        ...details,
         generatedBy: adminId,
         isLocked: true,
         status: 'DRAFT',
         note: note || '',
     });
 
-    // 10. Mark advances as repaid if salary is generated (or wait until PAID? Let's wait until PAID)
-    
     return salaryRecord;
+};
+
+export const previewSalaryService = async (employeeId, month) => {
+    // This allows seeing current income without creating a record or restricting by month end
+    const details = await calculateSalaryDetails(employeeId, month);
+    return details;
 };
 
 export const bulkPaySalaryService = async (recordIds) => {
