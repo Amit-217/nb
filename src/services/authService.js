@@ -39,7 +39,7 @@ const normalizeSessionRole = (role) => {
   return role;
 };
 
-export const loginService = async ({ email, password }) => {
+export const loginService = async ({ email, password, rememberMe = false }) => {
   const user = await findUserByEmail(email);
   if (!user) {
     throw new AppError('Invalid credentials.', 401);
@@ -62,15 +62,16 @@ export const loginService = async ({ email, password }) => {
   };
 
   const accessToken = generateAccessToken(sessionUser);
-  const refreshToken = generateRefreshToken(sessionUser);
+  const refreshToken = generateRefreshToken(sessionUser, rememberMe);
 
   const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 7);
+  expiresAt.setDate(expiresAt.getDate() + (rememberMe ? 30 : 7));
 
   await RefreshToken.create({
     userId: user._id,
     token: refreshToken,
     expiresAt,
+    rememberMe,
   });
 
   return {
@@ -86,7 +87,7 @@ export const loginService = async ({ email, password }) => {
   };
 };
 
-export const studentLoginService = async ({ email, password }) => {
+export const studentLoginService = async ({ email, password, rememberMe = false }) => {
   const studentEmail = normalizeEmail(email);
   if (!studentEmail) {
     throw new AppError('Invalid student credentials.', 401);
@@ -128,15 +129,16 @@ export const studentLoginService = async ({ email, password }) => {
 
   const studentObj = { _id: student._id, role: 'STUDENT' };
   const accessToken = generateAccessToken(studentObj);
-  const refreshToken = generateRefreshToken(studentObj);
+  const refreshToken = generateRefreshToken(studentObj, rememberMe);
 
   const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 7);
+  expiresAt.setDate(expiresAt.getDate() + (rememberMe ? 30 : 7));
 
   await RefreshToken.create({
     userId: student._id,
     token: refreshToken,
     expiresAt,
+    rememberMe,
   });
 
   return {
@@ -198,11 +200,13 @@ export const refreshTokenService = async ({ refreshToken }) => {
     role: sessionUserRole,
   };
 
+  const rememberMe = storedToken.rememberMe || false;
+
   const newAccessToken = generateAccessToken(sessionUser);
-  const newRefreshToken = generateRefreshToken(sessionUser);
+  const newRefreshToken = generateRefreshToken(sessionUser, rememberMe);
 
   const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 7);
+  expiresAt.setDate(expiresAt.getDate() + (rememberMe ? 30 : 7));
 
   await RefreshToken.deleteOne({ token: refreshToken });
 
@@ -210,6 +214,7 @@ export const refreshTokenService = async ({ refreshToken }) => {
     userId: user._id,
     token: newRefreshToken,
     expiresAt,
+    rememberMe,
   });
 
   return {

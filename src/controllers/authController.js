@@ -10,7 +10,8 @@ import {
 import catchAsync from '../utils/catchAsync.js';
 
 export const loginController = catchAsync(async (req, res) => {
-  const result = await loginService(req.body);
+  const { email, password, rememberMe } = req.body;
+  const result = await loginService({ email, password, rememberMe });
   return res.status(200).json({
     success: true,
     message: 'Login successful.',
@@ -19,7 +20,8 @@ export const loginController = catchAsync(async (req, res) => {
 });
 
 export const studentLoginController = catchAsync(async (req, res) => {
-  const result = await studentLoginService(req.body);
+  const { email, password, rememberMe } = req.body;
+  const result = await studentLoginService({ email, password, rememberMe });
   return res.status(200).json({
     success: true,
     message: 'Student login successful.',

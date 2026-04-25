@@ -11,12 +11,13 @@ export const generateAccessToken = (user, expiresIn = '15m') => {
   );
 };
 
-export const generateRefreshToken = (user) => {
+export const generateRefreshToken = (user, rememberMe = false) => {
+  const expiresIn = rememberMe ? '30d' : '7d';
   return jwt.sign(
     {
       userId: user._id,
     },
     process.env.JWT_REFRESH_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn }
   );
 };
