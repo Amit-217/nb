@@ -19,6 +19,11 @@ const refreshTokenSchema = new Schema(
       type: Date,
       required: true,
     },
+
+    rememberMe: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

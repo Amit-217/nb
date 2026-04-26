@@ -25,6 +25,12 @@ const salaryRecordSchema = new Schema(
             required: true,
         },
 
+        daysInMonth: {
+            type: Number,
+            required: true,
+            default: 30,
+        },
+
         absentDays: {
             type: Number,
             required: true,

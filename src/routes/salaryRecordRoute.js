@@ -10,7 +10,8 @@ import {
     getAllSalaryRecordsForMonth,
     bulkPaySalary,
     deleteSalaryRecord,
-    updateSalaryRecordStatus
+    updateSalaryRecordStatus,
+    previewSalary
 } from '../controllers/salaryRecordController.js';
 
 const router = express.Router();
@@ -23,6 +24,7 @@ router.delete('/remove/:id', deleteSalaryRecord);
 router.patch('/:id/status', updateSalaryRecordStatus);
 router.post('/generate', validate(generateSalarySchema), generateSalary);
 router.post('/bulk-pay', bulkPaySalary);
+router.get('/preview/:employeeId', previewSalary);
 router.get('/:employeeId', getEmployeeSalaryRecord);
 router.get('/', getAllSalaryRecordsForMonth);
 

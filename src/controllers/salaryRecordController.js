@@ -4,7 +4,8 @@ import {
     getAllSalaryRecordsForMonthService,
     bulkPaySalaryService,
     deleteSalaryRecordService,
-    updateSalaryRecordStatusService
+    updateSalaryRecordStatusService,
+    previewSalaryService
 } from '../services/salaryRecordService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -14,6 +15,17 @@ export const generateSalary = catchAsync(async (req, res) => {
     return res.status(201).json({
         success: true,
         message: "Salary record generated successfully",
+        data
+    });
+});
+
+export const previewSalary = catchAsync(async (req, res) => {
+    const { employeeId } = req.params;
+    const { month } = req.query;
+    const data = await previewSalaryService(employeeId, month);
+    return res.status(200).json({
+        success: true,
+        message: "Salary preview calculated",
         data
     });
 });

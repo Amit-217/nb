@@ -203,6 +203,48 @@ export const getEmployeeMonthlyAttendanceService = async (employeeId, monthStrin
     return attendances;
 };
 
+export const getLeaveBalanceService = async (yearString) => {
+    const year = Number(yearString || new Date().getFullYear());
+    const yearStart = new Date(Date.UTC(year, 0, 1));
+    const yearEnd = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
+
+    const LEAVE_LIMIT = 22;
+
+    const employees = await User.find({ isActive: true }).select('name empId role');
+
+    const leaveCounts = await OfficeAttendance.aggregate([
+        {
+            $match: {
+                status: 'LEAVE',
+                date: { $gte: yearStart, $lte: yearEnd }
+            }
+        },
+        {
+            $group: {
+                _id: '$employeeId',
+                leaveUsed: { $sum: 1 }
+            }
+        }
+    ]);
+
+    const leaveMap = new Map();
+    leaveCounts.forEach(item => leaveMap.set(item._id.toString(), item.leaveUsed));
+
+    return employees.map(emp => {
+        const leaveUsed = leaveMap.get(emp._id.toString()) || 0;
+        return {
+            employeeId: emp._id,
+            name: emp.name,
+            empId: emp.empId,
+            role: emp.role,
+            leaveUsed,
+            leaveBalance: LEAVE_LIMIT - leaveUsed,
+            leaveLimit: LEAVE_LIMIT,
+            year,
+        };
+    });
+};
+
 export const exportAttendanceToCSVService = async (param) => {
     try {
         const isDaily = param.split('-').length === 3;

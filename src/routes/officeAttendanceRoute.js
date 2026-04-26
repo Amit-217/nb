@@ -14,6 +14,7 @@ import {
     getEmployeeMonthlyAttendance,
     getMonthlyAttendanceBulk,
     getYearlyAttendance,
+    getLeaveBalance,
     exportAttendance
 } from '../controllers/officeAttendanceController.js';
 
@@ -28,6 +29,7 @@ router.put('/:id', validate(updateAttendanceSchema), updateAttendance);
 router.get('/', getAttendanceByDate);
 router.get('/month', getMonthlyAttendanceBulk);
 router.get('/year', getYearlyAttendance);
+router.get('/leave-balance', getLeaveBalance);
 router.get('/export', exportAttendance);
 router.get('/employee/:employeeId', getEmployeeMonthlyAttendance);
 

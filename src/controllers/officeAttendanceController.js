@@ -6,6 +6,7 @@ import {
     getEmployeeMonthlyAttendanceService,
     getMonthlyAttendanceBulkService,
     getYearlyAttendanceService,
+    getLeaveBalanceService,
     exportAttendanceToCSVService
 } from '../services/officeAttendanceService.js';
 import catchAsync from '../utils/catchAsync.js';
@@ -94,6 +95,16 @@ export const getYearlyAttendance = catchAsync(async (req, res) => {
     return res.json({
         success: true,
         message: "Yearly attendance records fetched",
+        data
+    });
+});
+
+export const getLeaveBalance = catchAsync(async (req, res) => {
+    const { year } = req.query;
+    const data = await getLeaveBalanceService(year);
+    return res.json({
+        success: true,
+        message: "Leave balance fetched successfully",
         data
     });
 });
