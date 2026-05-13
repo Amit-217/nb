@@ -10,6 +10,7 @@ import {
     updateAdvance,
     getEmployeeMonthlyAdvances,
     getAllAdvancesForMonth,
+    getAllAdvances,
     getAllAdvancesForEmployee,
     getEmployeeOutstandingAdvance
 } from '../controllers/advanceController.js';
@@ -23,6 +24,7 @@ router.post('/', validate(createAdvanceSchema), createAdvance);
 router.put('/:id', validate(updateAdvanceSchema), updateAdvance);
 router.get('/employee/:employeeId', getEmployeeMonthlyAdvances);
 router.get('/month/all', getAllAdvancesForMonth);
+router.get('/all', getAllAdvances);
 router.get('/history/:employeeId', getAllAdvancesForEmployee);
 router.get('/outstanding/:employeeId', getEmployeeOutstandingAdvance);
 

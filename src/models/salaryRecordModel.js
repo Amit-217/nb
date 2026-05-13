@@ -61,6 +61,12 @@ const salaryRecordSchema = new Schema(
             default: 0,
         },
 
+        pfAmount: {
+            type: Number,
+            required: true,
+            default: 0,
+        },
+
         netSalary: {
             type: Number,
             required: true,

@@ -32,9 +32,9 @@ const calculateSalaryDetails = async (employeeId, month) => {
     }
 
     const baseSalary = activeSalary.monthlySalary;
-    
-    // NEW LOGIC: Deductions use actual calendar days, OT uses fixed 30 days
-    const perDaySalaryForDeduction = baseSalary / daysInMonth;
+
+    // Both deductions and OT use fixed 30-day rate
+    const perDaySalaryForDeduction = baseSalary / 30;
     const perDaySalaryForOT = baseSalary / 30;
 
     // 3. Calculate Attendance counts
@@ -96,11 +96,11 @@ const calculateSalaryDetails = async (employeeId, month) => {
 
 
     // 6. Calculate Net Salary
-    // NEW Logic: Earned = Payable Days * Per Day Rate
-    const earnedSalary = payableDays * perDaySalaryForDeduction;
-    const deductionAmount = totalAbsent * perDaySalaryForDeduction; // For historical display
-    
-    const netSalary = Math.max(0, earnedSalary + overtimeAmount - advanceTotal);
+    // Formula: netSalary = baseSalary - (deductionAmount + pfAmount + advanceTotal)
+    const deductionAmount = totalAbsent * perDaySalaryForDeduction; // (baseSalary / 30) * absentDays
+
+    // pfAmount = 0 here; will be set manually in generateSalaryService
+    const netSalary = Math.max(0, baseSalary - deductionAmount);
 
     return {
         employeeId,
@@ -115,7 +115,8 @@ const calculateSalaryDetails = async (employeeId, month) => {
         advanceTotal: 0,
         totalOutstandingAdvance,
         deductionAmount,
-        netSalary: Math.max(0, earnedSalary + overtimeAmount), // Net without advance for now
+        pfAmount: 0,
+        netSalary,
         employeeDetails: {
             name: employee.name,
             empId: employee.empId,
@@ -136,10 +137,12 @@ export const generateSalaryService = async (body, adminId) => {
     // 3. Perform Calculations
     const details = await calculateSalaryDetails(employeeId, month);
     
-    // 4. Override with Manual Advance Deduction
+    // 4. Apply manual PF and Advance deductions
+    const manualPfDeduction = Number(body.pfDeduction || 0);
     const manualAdvanceDeduction = Number(body.advanceDeduction || 0);
+    details.pfAmount = manualPfDeduction;
     details.advanceTotal = manualAdvanceDeduction;
-    details.netSalary = Math.max(0, details.netSalary - manualAdvanceDeduction);
+    details.netSalary = Math.max(0, details.netSalary - manualPfDeduction - manualAdvanceDeduction);
 
     // 5. Save Record
     const salaryRecord = await SalaryRecord.create({

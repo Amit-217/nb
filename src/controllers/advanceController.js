@@ -3,6 +3,7 @@ import {
     updateAdvanceService,
     getEmployeeMonthlyAdvancesService,
     getAllAdvancesForMonthService,
+    getAllAdvancesService,
     getAllAdvancesForEmployeeService,
     getEmployeeOutstandingAdvanceService
 } from '../services/advanceService.js';
@@ -52,6 +53,11 @@ export const getAllAdvancesForMonth = catchAsync(async (req, res) => {
     const { month } = req.query;
     if (!month) throw new AppError("Month is required", 400);
     const data = await getAllAdvancesForMonthService(month);
+    return res.json({ success: true, data });
+});
+
+export const getAllAdvances = catchAsync(async (req, res) => {
+    const data = await getAllAdvancesService();
     return res.json({ success: true, data });
 });
 

@@ -77,6 +77,14 @@ export const getAllAdvancesForMonthService = async (monthString) => {
 
     return advances;
 };
+export const getAllAdvancesService = async () => {
+    const advances = await Advance.find({})
+        .populate('employeeId', 'name empId email')
+        .populate('markedBy', 'name empId role')
+        .sort({ date: -1 });
+    return advances;
+};
+
 export const getAllAdvancesForEmployeeService = async (employeeId) => {
     const advances = await Advance.find({ employeeId }).sort({ date: -1 });
     return advances;
