@@ -77,3 +77,23 @@ export const getAllAdvancesForMonthService = async (monthString) => {
 
     return advances;
 };
+export const getAllAdvancesForEmployeeService = async (employeeId) => {
+    const advances = await Advance.find({ employeeId }).sort({ date: -1 });
+    return advances;
+};
+
+export const getEmployeeOutstandingAdvanceService = async (employeeId) => {
+    const advances = await Advance.find({
+        employeeId,
+        status: { $ne: 'PAID' }
+    });
+
+    const totalOutstanding = advances.reduce((sum, adv) => {
+        return sum + (adv.amount - (adv.repaidAmount || 0));
+    }, 0);
+
+    return {
+        totalOutstanding,
+        advances // optional: return the list of pending advances
+    };
+};

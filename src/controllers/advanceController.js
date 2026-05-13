@@ -2,7 +2,9 @@ import {
     createAdvanceService,
     updateAdvanceService,
     getEmployeeMonthlyAdvancesService,
-    getAllAdvancesForMonthService
+    getAllAdvancesForMonthService,
+    getAllAdvancesForEmployeeService,
+    getEmployeeOutstandingAdvanceService
 } from '../services/advanceService.js';
 import catchAsync from '../utils/catchAsync.js';
 
@@ -51,4 +53,20 @@ export const getAllAdvancesForMonth = catchAsync(async (req, res) => {
     if (!month) throw new AppError("Month is required", 400);
     const data = await getAllAdvancesForMonthService(month);
     return res.json({ success: true, data });
+});
+
+export const getAllAdvancesForEmployee = catchAsync(async (req, res) => {
+    const { employeeId } = req.params;
+    const data = await getAllAdvancesForEmployeeService(employeeId);
+    return res.json({ success: true, message: "Employee advance history fetched", data });
+});
+
+export const getEmployeeOutstandingAdvance = catchAsync(async (req, res) => {
+    const { employeeId } = req.params;
+    const data = await getEmployeeOutstandingAdvanceService(employeeId);
+    return res.json({
+        success: true,
+        message: "Outstanding advance fetched successfully",
+        data
+    });
 });
