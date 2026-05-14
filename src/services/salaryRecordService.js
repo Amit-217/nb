@@ -33,8 +33,8 @@ const calculateSalaryDetails = async (employeeId, month) => {
 
     const baseSalary = activeSalary.monthlySalary;
 
-    // Both deductions and OT use fixed 30-day rate
-    const perDaySalaryForDeduction = baseSalary / 30;
+    // Deduction uses actual days in month; OT uses fixed 30-day rate
+    const perDaySalaryForDeduction = baseSalary / daysInMonth;
     const perDaySalaryForOT = baseSalary / 30;
 
     // 3. Calculate Attendance counts
@@ -96,8 +96,12 @@ const calculateSalaryDetails = async (employeeId, month) => {
 
 
     // 6. Calculate Net Salary
-    // Formula: netSalary = baseSalary - (deductionAmount + pfAmount + advanceTotal)
-    const deductionAmount = totalAbsent * perDaySalaryForDeduction; // (baseSalary / 30) * absentDays
+    // If payable days equals total days in month → full salary (no deduction)
+    // Otherwise → pay only for payable days (deduct ALL non-payable days including unmarked)
+    const nonPayableDays = daysInMonth - payableDays;
+    const deductionAmount = payableDays >= daysInMonth
+        ? 0
+        : nonPayableDays * perDaySalaryForDeduction;
 
     // pfAmount = 0 here; will be set manually in generateSalaryService
     const netSalary = Math.max(0, baseSalary - deductionAmount);
