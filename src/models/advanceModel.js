@@ -48,6 +48,11 @@ const advanceSchema = new Schema(
             default: 0,
         },
 
+        repaidDate: {
+            type: Date,
+            default: null,
+        },
+
         status: {
             type: String,
             enum: ['PENDING', 'PARTIAL', 'PAID'],

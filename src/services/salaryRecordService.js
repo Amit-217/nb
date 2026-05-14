@@ -195,10 +195,12 @@ const reconcileAdvances = async (employeeId, amountToDeduct) => {
         const deductionForThisAdv = Math.min(remainingDeduction, outstanding);
 
         adv.repaidAmount = (adv.repaidAmount || 0) + deductionForThisAdv;
+        adv.repaidDate = new Date();
         remainingDeduction -= deductionForThisAdv;
 
         if (adv.repaidAmount >= adv.amount) {
             adv.status = 'PAID';
+            adv.isRepaid = true;
         } else if (adv.repaidAmount > 0) {
             adv.status = 'PARTIAL';
         }

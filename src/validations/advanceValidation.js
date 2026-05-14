@@ -14,5 +14,7 @@ export const updateAdvanceSchema = z.object({
         amount: z.number().positive('Advance amount must be greater than 0').optional(),
         date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date format" }).optional(),
         remarks: z.string().optional(),
+        repaidAmount: z.number().min(0).optional(),
+        repaidDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid repaid date format" }).optional(),
     }),
 });
