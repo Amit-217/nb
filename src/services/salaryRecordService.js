@@ -32,9 +32,9 @@ const calculateSalaryDetails = async (employeeId, month) => {
     }
 
     const baseSalary = activeSalary.monthlySalary;
-    
-    // NEW LOGIC: Deductions use actual calendar days, OT uses fixed 30 days
-    const perDaySalaryForDeduction = baseSalary / daysInMonth;
+
+    // Both deductions and OT use fixed 30-day rate
+    const perDaySalaryForDeduction = baseSalary / 30;
     const perDaySalaryForOT = baseSalary / 30;
 
     // 3. Calculate Attendance counts
@@ -82,21 +82,25 @@ const calculateSalaryDetails = async (employeeId, month) => {
     const defaultOTRate = perDaySalaryForOT / 8; // Assuming 8-hour shift units
     const overtimeAmount = overtimeUnits * (activeSalary.overtimeRate || defaultOTRate);
 
-    // 5. Aggregate Advances (Deduct based on Repayment Month)
-    const advanceRecords = await Advance.find({
+    // 5. Calculate Total Outstanding Advance
+    const pendingAdvances = await Advance.find({
         employeeId,
-        repaymentMonth: month,
-        isRepaid: false
+        status: { $ne: 'PAID' }
     });
 
-    const advanceTotal = advanceRecords.reduce((sum, record) => sum + record.amount, 0);
+    const totalOutstandingAdvance = pendingAdvances.reduce((sum, adv) => {
+        return sum + (adv.amount - (adv.repaidAmount || 0));
+    }, 0);
+
+    const advanceTotal = 0; // Default to 0 for calculation, will be overridden by manual entry
+
 
     // 6. Calculate Net Salary
-    // NEW Logic: Earned = Payable Days * Per Day Rate
-    const earnedSalary = payableDays * perDaySalaryForDeduction;
-    const deductionAmount = totalAbsent * perDaySalaryForDeduction; // For historical display
-    
-    const netSalary = Math.max(0, earnedSalary + overtimeAmount - advanceTotal);
+    // Formula: netSalary = baseSalary - (deductionAmount + pfAmount + advanceTotal)
+    const deductionAmount = totalAbsent * perDaySalaryForDeduction; // (baseSalary / 30) * absentDays
+
+    // pfAmount = 0 here; will be set manually in generateSalaryService
+    const netSalary = Math.max(0, baseSalary - deductionAmount);
 
     return {
         employeeId,
@@ -108,8 +112,10 @@ const calculateSalaryDetails = async (employeeId, month) => {
         absentDays: totalAbsent,
         overtimeUnits,
         overtimeAmount,
-        advanceTotal,
+        advanceTotal: 0,
+        totalOutstandingAdvance,
         deductionAmount,
+        pfAmount: 0,
         netSalary,
         employeeDetails: {
             name: employee.name,
@@ -128,23 +134,17 @@ export const generateSalaryService = async (body, adminId) => {
         throw new AppError('Salary record for this month has already been generated', 400);
     }
 
-    // 2. Restriction: Salary for a month can ONLY be generated once that month is fully over.
-    const [yearStr, monthStr] = month.split('-');
-    const year = parseInt(yearStr, 10);
-    const monthNum = parseInt(monthStr, 10);
-    
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1;
-
-    if (year > currentYear || (year === currentYear && monthNum >= currentMonth)) {
-        throw new AppError('Salary for the current month can only be generated after the month is complete.', 400);
-    }
-
     // 3. Perform Calculations
     const details = await calculateSalaryDetails(employeeId, month);
+    
+    // 4. Apply manual PF and Advance deductions
+    const manualPfDeduction = Number(body.pfDeduction || 0);
+    const manualAdvanceDeduction = Number(body.advanceDeduction || 0);
+    details.pfAmount = manualPfDeduction;
+    details.advanceTotal = manualAdvanceDeduction;
+    details.netSalary = Math.max(0, details.netSalary - manualPfDeduction - manualAdvanceDeduction);
 
-    // 4. Save Record
+    // 5. Save Record
     const salaryRecord = await SalaryRecord.create({
         ...details,
         generatedBy: adminId,
@@ -153,8 +153,14 @@ export const generateSalaryService = async (body, adminId) => {
         note: note || '',
     });
 
+    // 6. Reconcile advances immediately on generation (deduction = repayment)
+    if (manualAdvanceDeduction > 0) {
+        await reconcileAdvances(employeeId, manualAdvanceDeduction);
+    }
+
     return salaryRecord;
 };
+
 
 export const previewSalaryService = async (employeeId, month) => {
     // This allows seeing current income without creating a record or restricting by month end
@@ -170,15 +176,36 @@ export const bulkPaySalaryService = async (recordIds) => {
     for (const record of records) {
         record.status = 'PAID';
         await record.save();
-
-        // Mark associated advances as repaid for this month
-        await Advance.updateMany(
-            { employeeId: record.employeeId, repaymentMonth: record.month },
-            { isRepaid: true }
-        );
     }
 
     return records.length;
+};
+
+const reconcileAdvances = async (employeeId, amountToDeduct) => {
+    let remainingDeduction = amountToDeduct;
+    const pendingAdvances = await Advance.find({
+        employeeId,
+        status: { $ne: 'PAID' }
+    }).sort({ date: 1 });
+
+    for (const adv of pendingAdvances) {
+        if (remainingDeduction <= 0) break;
+
+        const outstanding = adv.amount - (adv.repaidAmount || 0);
+        const deductionForThisAdv = Math.min(remainingDeduction, outstanding);
+
+        adv.repaidAmount = (adv.repaidAmount || 0) + deductionForThisAdv;
+        adv.repaidDate = new Date();
+        remainingDeduction -= deductionForThisAdv;
+
+        if (adv.repaidAmount >= adv.amount) {
+            adv.status = 'PAID';
+            adv.isRepaid = true;
+        } else if (adv.repaidAmount > 0) {
+            adv.status = 'PARTIAL';
+        }
+        await adv.save();
+    }
 };
 
 export const updateSalaryRecordStatusService = async (id, status) => {
@@ -193,17 +220,7 @@ export const updateSalaryRecordStatusService = async (id, status) => {
     record.status = status;
     await record.save();
 
-    if (status === 'PAID') {
-        await Advance.updateMany(
-            { employeeId: record.employeeId, repaymentMonth: record.month },
-            { isRepaid: true }
-        );
-    } else if (status === 'DRAFT') {
-        await Advance.updateMany(
-            { employeeId: record.employeeId, repaymentMonth: record.month },
-            { isRepaid: false }
-        );
-    }
+    // Advance reconciliation happens at salary generation time, not on status change.
 
     await record.populate('employeeId', 'name empId email');
     return record;
@@ -223,6 +240,14 @@ export const getEmployeeSalaryRecordService = async (employeeId, month) => {
     }
 
     return record;
+};
+
+export const getAllSalaryRecordsForEmployeeService = async (employeeId) => {
+    const records = await SalaryRecord.find({ employeeId })
+        .populate('employeeId', 'name empId email')
+        .populate('generatedBy', 'name empId role')
+        .sort({ month: -1 });
+    return records;
 };
 
 export const getAllSalaryRecordsForMonthService = async (month) => {

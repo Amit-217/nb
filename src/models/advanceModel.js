@@ -42,6 +42,22 @@ const advanceSchema = new Schema(
             ref: 'User', // Admin or SuperAdmin
             required: true,
         },
+
+        repaidAmount: {
+            type: Number,
+            default: 0,
+        },
+
+        repaidDate: {
+            type: Date,
+            default: null,
+        },
+
+        status: {
+            type: String,
+            enum: ['PENDING', 'PARTIAL', 'PAID'],
+            default: 'PENDING',
+        }
     },
     { timestamps: true }
 );
