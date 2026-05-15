@@ -8,6 +8,7 @@ import {
     generateSalary,
     getEmployeeSalaryRecord,
     getAllSalaryRecordsForMonth,
+    getAllSalaryRecordsForEmployee,
     bulkPaySalary,
     deleteSalaryRecord,
     updateSalaryRecordStatus,
@@ -25,6 +26,7 @@ router.patch('/:id/status', updateSalaryRecordStatus);
 router.post('/generate', validate(generateSalarySchema), generateSalary);
 router.post('/bulk-pay', bulkPaySalary);
 router.get('/preview/:employeeId', previewSalary);
+router.get('/history/:employeeId', getAllSalaryRecordsForEmployee);
 router.get('/:employeeId', getEmployeeSalaryRecord);
 router.get('/', getAllSalaryRecordsForMonth);
 
