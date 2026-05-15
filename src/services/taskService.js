@@ -9,7 +9,7 @@ export const createTaskService = async (taskData, adminId) => {
     });
 
     try {
-        await createTaskAssignmentNotifications(newTask, adminId, true);
+        await createTaskAssignmentNotifications(newTask, adminId);
     } catch (notificationError) {
         console.warn('Task assignment notification failed:', notificationError.message);
     }

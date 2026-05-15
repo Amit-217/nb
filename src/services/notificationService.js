@@ -30,22 +30,16 @@ const buildRecipients = async (task, actorId) => {
     return recipients;
 };
 
-export const createTaskAssignmentNotifications = async (task, actorId, includeActor = false) => {
+export const createTaskAssignmentNotifications = async (task, actorId) => {
     const taskDoc = task?.assignedTo ? task : await Task.findById(task._id || task).populate('assignedTo', 'name empId role');
     if (!taskDoc) return [];
 
-    const recipients = uniqueIds((taskDoc.assignedTo || []).map((id) => normalizeId(id))).filter(
-        (id) => id !== normalizeId(actorId)
-    );
+    // Get everyone from the assignedTo list (No filtering, whoever is assigned gets notified)
+    const recipients = uniqueIds((taskDoc.assignedTo || []).map((id) => normalizeId(id)));
 
-    recipients.push(normalizeId(taskDoc.createdBy));
-    const finalRecipients = includeActor
-        ? uniqueIds(recipients)
-        : uniqueIds(recipients).filter((id) => id !== normalizeId(actorId));
+    if (!recipients.length) return [];
 
-    if (!finalRecipients.length) return [];
-
-    const notifications = finalRecipients.map((recipientId) => ({
+    const notifications = recipients.map((recipientId) => ({
         recipientId,
         actorId,
         taskId: taskDoc._id,
