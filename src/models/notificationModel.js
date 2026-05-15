@@ -34,6 +34,11 @@ const notificationSchema = new Schema(
             required: true,
             trim: true,
         },
+        unreadCount: {
+            type: Number,
+            default: 1,
+            min: 1,
+        },
         readAt: {
             type: Date,
             default: null,

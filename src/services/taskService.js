@@ -1,10 +1,12 @@
 import Task from '../models/taskModel.js';
 import AppError from '../utils/AppError.js';
 import { createTaskAssignmentNotifications, createTaskUpdateNotifications } from './notificationService.js';
+import TaskUpdate from '../models/taskUpdateModel.js';
 
 export const createTaskService = async (taskData, adminId) => {
     const newTask = await Task.create({
         ...taskData,
+        status: 'ASSIGNED',
         createdBy: adminId
     });
 
@@ -117,6 +119,22 @@ export const completeTaskService = async (taskId, user, completionNote) => {
     task.status = 'COMPLETED';
     task.completionNote = completionNote;
     await task.save();
+
+    try {
+        const dateObject = new Date();
+        const normalizedDateString = new Date(
+            Date.UTC(dateObject.getUTCFullYear(), dateObject.getUTCMonth(), dateObject.getUTCDate())
+        );
+
+        await TaskUpdate.create({
+            taskId: task._id,
+            employeeId: user.userId,
+            date: normalizedDateString,
+            comment: completionNote
+        });
+    } catch (err) {
+        console.warn('Task completion update thread insert failed');
+    }
 
     try {
         await createTaskUpdateNotifications(task, user.userId, 'TASK_COMPLETED', completionNote);
