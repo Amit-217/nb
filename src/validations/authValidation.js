@@ -8,14 +8,6 @@ export const loginSchema = z.object({
     }),
 });
 
-export const studentLoginSchema = z.object({
-    body: z.object({
-        email: z.string().trim().email('Invalid email format'),
-        password: z.string().min(1, 'Password is required'),
-        rememberMe: z.boolean().optional(),
-    }),
-});
-
 export const forgotPasswordSchema = z.object({
     body: z.object({
         email: z.string().trim().email('Invalid email format'),

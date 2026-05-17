@@ -1,6 +1,5 @@
 import bcrypt from 'bcrypt';
 import User from '../models/userModel.js';
-import Student from '../models/studentModel.js';
 import RefreshToken from '../models/refreshTokenModel.js';
 import {
   generateAccessToken,
@@ -83,73 +82,6 @@ export const loginService = async ({ email, password, rememberMe = false }) => {
       name: user.name,
       email: user.email,
       role: sessionUserRole,
-    },
-  };
-};
-
-export const studentLoginService = async ({ email, password, rememberMe = false }) => {
-  const studentEmail = normalizeEmail(email);
-  if (!studentEmail) {
-    throw new AppError('Invalid student credentials.', 401);
-  }
-
-  const studentEmailRegex = new RegExp(`^${escapeRegExp(studentEmail)}$`, 'i');
-  const student = await Student.findOne({ email: studentEmailRegex });
-  if (!student) {
-    throw new AppError('Invalid student credentials.', 401);
-  }
-
-  if (!student.isActive) throw new AppError('Student account is inactive.', 403);
-
-  // Preferred flow: login with generated password sent by exam invite email.
-  if (student.examPassword) {
-    const isExamPasswordMatch = await bcrypt.compare(password, student.examPassword);
-    if (!isExamPasswordMatch) {
-      throw new AppError('Invalid student credentials.', 401);
-    }
-  } else {
-    // Backward compatibility for legacy students who still use DOB as password.
-    if (!student.dob) throw new AppError('Date of Birth is not set for this account. Contact admin.', 401);
-
-    const dobString = new Date(student.dob).toISOString().split('T')[0];
-    let providedDateStr = password;
-
-    try {
-      if (!isNaN(Date.parse(password))) {
-        providedDateStr = new Date(password).toISOString().split('T')[0];
-      }
-    } catch (e) {
-      // Keep raw input when it is not parseable as a date.
-    }
-
-    if (dobString !== providedDateStr && dobString !== password) {
-      throw new AppError('Invalid student credentials.', 401);
-    }
-  }
-
-  const studentObj = { _id: student._id, role: 'STUDENT' };
-  const accessToken = generateAccessToken(studentObj);
-  const refreshToken = generateRefreshToken(studentObj, rememberMe);
-
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + (rememberMe ? 30 : 7));
-
-  await RefreshToken.create({
-    userId: student._id,
-    token: refreshToken,
-    expiresAt,
-    rememberMe,
-  });
-
-  return {
-    accessToken,
-    refreshToken,
-    user: {
-      id: student._id,
-      empId: student.studentId,
-      name: student.fullName,
-      email: student.email,
-      role: 'STUDENT',
     },
   };
 };

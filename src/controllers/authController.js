@@ -1,6 +1,5 @@
 import {
   loginService,
-  studentLoginService,
   logoutService,
   refreshTokenService,
   forgotPasswordService,
@@ -15,16 +14,6 @@ export const loginController = catchAsync(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Login successful.',
-    data: result,
-  });
-});
-
-export const studentLoginController = catchAsync(async (req, res) => {
-  const { email, password, rememberMe } = req.body;
-  const result = await studentLoginService({ email, password, rememberMe });
-  return res.status(200).json({
-    success: true,
-    message: 'Student login successful.',
     data: result,
   });
 });
