@@ -450,6 +450,67 @@ export const sendTestUpdateEmail = async ({ student, test }) => {
 };
 
 
+/**
+ * 6️⃣ Test Completion Certificate Email — PDF attached
+ */
+export const sendTestCertificateEmail = async ({ student, test, submission }) => {
+  await transporter.verify();
+
+  const { generateCertificatePDF } = await import('../utils/generateCertificatePDF.js');
+
+  const passed      = submission.isPassed;
+  const statusEmoji = passed ? '🏆' : '📋';
+  const paperTitle  = test.questionPaper?.title || '';
+
+  const pdfBuffer = await generateCertificatePDF({ student, test, submission });
+
+  return transporter.sendMail({
+    from: process.env.EMAIL_FROM,
+    to: student.email,
+    subject: `${statusEmoji} Your Certificate — ${paperTitle}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; background: #f4f6f8; padding: 30px 0;">
+        <div style="max-width: 560px; margin: auto; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
+
+          <div style="background: #0C447C; padding: 24px; text-align: center;">
+            <p style="margin:0; font-size:11px; color:rgba(255,255,255,0.65); letter-spacing:2px; text-transform:uppercase; margin-bottom:6px;">NIIT NDT — CBT Examination Portal</p>
+            <h1 style="margin:0; color:#fff; font-size:20px; font-weight:700;">
+              ${statusEmoji} ${passed ? 'Congratulations!' : 'Test Completed'}
+            </h1>
+          </div>
+
+          <div style="padding: 28px 30px;">
+            <p style="margin:0 0 14px; font-size:15px; color:#374151;">Dear <strong>${student.fullName}</strong>,</p>
+            <p style="margin:0 0 20px; font-size:13px; color:#6b7280; line-height:1.7;">
+              ${passed
+                ? 'You have successfully <strong style="color:#15803d;">PASSED</strong> the examination. Your certificate is attached to this email as a PDF.'
+                : 'You have completed the examination. Your result certificate is attached to this email as a PDF.'
+              }
+            </p>
+            <div style="background:${passed ? '#f0fdf4' : '#fef2f2'}; border:1px solid ${passed ? '#bbf7d0' : '#fecaca'}; border-radius:10px; padding:16px 20px; text-align:center; margin-bottom:20px;">
+              <div style="font-size:28px; font-weight:900; color:${passed ? '#15803d' : '#b91c1c'};">${submission.score} / ${submission.totalMarks}</div>
+              <div style="font-size:16px; font-weight:700; color:${passed ? '#15803d' : '#b91c1c'};">${submission.percentage}% — ${passed ? 'PASSED' : 'NOT PASSED'}</div>
+            </div>
+            <p style="margin:0; font-size:12px; color:#94a3b8; text-align:center;">Please find your certificate attached as <strong>certificate.pdf</strong></p>
+          </div>
+
+          <div style="background:#185FA5; color:rgba(255,255,255,0.75); font-size:10px; text-align:center; padding:10px 16px;">
+            <span style="color:#fff; font-weight:700;">NIIT NDT</span> — This is a system-generated notification.
+          </div>
+        </div>
+      </div>
+    `,
+    attachments: [
+      {
+        filename: `NIIT_NDT_Certificate_${student.studentId}.pdf`,
+        content: pdfBuffer,
+        contentType: 'application/pdf',
+      },
+    ],
+  });
+};
+
+
 export const sendFeeReceiptEmail = async (student, payment, admission) => {
   await transporter.verify();
 

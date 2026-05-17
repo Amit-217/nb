@@ -1,8 +1,10 @@
 import Admission from '../models/admissionModel.js';
 import AssignedTest from '../models/assignedTestModel.js';
 import TestSubmission from '../models/testSubmissionModel.js';
+import Student from '../models/studentModel.js';
 import { generateSubmissionId } from '../utils/idGenerator.js';
 import AppError from '../utils/AppError.js';
+import { sendTestCertificateEmail } from './emailService.js';
 
 // ── Get student's active batch IDs ────────────────────────────────────────────
 
@@ -257,6 +259,21 @@ export const submitTestService = async (assignedTestId, studentId, answers, time
   submission.isPassed = isPassed;
 
   await submission.save();
+
+  // Fire-and-forget: send certificate/result email to student
+  (async () => {
+    try {
+      const studentDoc = await Student.findById(studentId).select('fullName email studentId dob');
+      const populatedTest = await AssignedTest.findById(assignedTestId)
+        .populate('questionPaper', 'title paperId totalMarks passingMarks')
+        .populate('batch', 'batchName batchId');
+      if (studentDoc && populatedTest) {
+        await sendTestCertificateEmail({ student: studentDoc, test: populatedTest, submission });
+      }
+    } catch (err) {
+      console.error('Certificate email failed:', err.message);
+    }
+  })();
 
   return { submission, correct, wrong, skipped };
 };
