@@ -143,6 +143,11 @@ export const startTestService = async (assignedTestId, studentId) => {
   return submission;
 };
 
+// ── Normalize text for comparison ─────────────────────────────────────────────
+
+const normalizeText = (str = '') =>
+  str.trim().replace(/\s+/g, ' ').toLowerCase();
+
 // ── Calculate score ───────────────────────────────────────────────────────────
 
 const calculateScore = (questions, answers) => {
@@ -189,8 +194,15 @@ const calculateScore = (questions, answers) => {
       });
     } else if (q.type === 'subjective') {
       total++;
-      // Subjective: not auto-graded, count as skipped for now
-      skipped++;
+      const marks = q.marks || 1;
+      if (!ans?.textAnswer) {
+        skipped++;
+      } else if (q.correctAnswer && normalizeText(ans.textAnswer) === normalizeText(q.correctAnswer)) {
+        score += marks;
+        correct++;
+      } else {
+        wrong++;
+      }
     }
   };
 
@@ -223,14 +235,20 @@ export const submitTestService = async (assignedTestId, studentId, answers, time
 
   const { score, correct, wrong, skipped } = calculateScore(
     test.questionPaper.questions,
-    answers || []
+    (answers || []).map((a) =>
+      a.textAnswer != null ? { ...a, textAnswer: normalizeText(a.textAnswer) } : a
+    )
   );
 
   const totalMarks = test.questionPaper.totalMarks || 0;
   const percentage = totalMarks > 0 ? Math.round((score / totalMarks) * 100) : 0;
   const isPassed = score >= (test.questionPaper.passingMarks || 0);
 
-  submission.answers = answers || [];
+  // Normalize text answers before saving
+  const cleanedAnswers = (answers || []).map((a) =>
+    a.textAnswer != null ? { ...a, textAnswer: normalizeText(a.textAnswer) } : a
+  );
+  submission.answers = cleanedAnswers;
   submission.submittedAt = new Date();
   submission.status = timedOut ? 'TimedOut' : 'Submitted';
   submission.score = score;
