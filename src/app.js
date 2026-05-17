@@ -33,6 +33,7 @@ import publicReportRoutes from './routes/reports/publicReportRoutes.js';
 import serviceQuotationRoutes from './routes/quotations/serviceRoute.js';
 import trainingQuotationRoutes from './routes/quotations/trainingRoute.js';
 import questionPaperRoutes from './routes/questionPaperRoute.js';
+import assignedTestRoutes from './routes/assignedTestRoute.js';
 import AppError from './utils/AppError.js';
 import { authLimiter } from './middleware/rateLimitMiddleware.js';
 
@@ -67,6 +68,7 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/question-papers', questionPaperRoutes);
+app.use('/api/assigned-tests', assignedTestRoutes);
 app.use('/api/quotations/service', serviceQuotationRoutes);
 app.use('/api/quotations/training', trainingQuotationRoutes);
 app.use('/api/quotations', quotationRoutes);

@@ -1,0 +1,33 @@
+import catchAsync from "../utils/catchAsync.js";
+import {
+  createAssignedTestService,
+  updateAssignedTestService,
+  deleteAssignedTestService,
+  getAllAssignedTestsService,
+  getAssignedTestByIdService,
+} from "../services/assignedTestService.js";
+
+export const createAssignedTest = catchAsync(async (req, res) => {
+  const record = await createAssignedTestService(req.body, req.user?._id);
+  res.status(201).json({ success: true, data: record });
+});
+
+export const updateAssignedTest = catchAsync(async (req, res) => {
+  const record = await updateAssignedTestService(req.params.id, req.body);
+  res.status(200).json({ success: true, data: record });
+});
+
+export const deleteAssignedTest = catchAsync(async (req, res) => {
+  await deleteAssignedTestService(req.params.id);
+  res.status(200).json({ success: true, message: "Assigned test deleted." });
+});
+
+export const getAllAssignedTests = catchAsync(async (req, res) => {
+  const { tests, pagination } = await getAllAssignedTestsService(req.query);
+  res.status(200).json({ success: true, data: tests, pagination });
+});
+
+export const getAssignedTestById = catchAsync(async (req, res) => {
+  const record = await getAssignedTestByIdService(req.params.id);
+  res.status(200).json({ success: true, data: record });
+});

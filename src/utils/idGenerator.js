@@ -150,3 +150,11 @@ export const generateReportNo = async (customerId, reportType, shortCode) => {
     const padded = String(seq).padStart(4, '0');
     return `NIIT/${shortCode}/${reportType}/${fy}/${padded}`;
 };
+
+/**
+ * Generate Assigned Test ID like AT0001
+ */
+export const generateAssignId = async () => {
+  const seq = await getNextSequence('AT');
+  return `AT${String(seq).padStart(4, '0')}`;
+};
