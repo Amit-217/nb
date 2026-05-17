@@ -5,6 +5,7 @@ import {
   deleteAssignedTestService,
   getAllAssignedTestsService,
   getAssignedTestByIdService,
+  getTestResultsForAdminService,
 } from "../services/assignedTestService.js";
 
 export const createAssignedTest = catchAsync(async (req, res) => {
@@ -30,4 +31,9 @@ export const getAllAssignedTests = catchAsync(async (req, res) => {
 export const getAssignedTestById = catchAsync(async (req, res) => {
   const record = await getAssignedTestByIdService(req.params.id);
   res.status(200).json({ success: true, data: record });
+});
+
+export const getTestResultsForAdmin = catchAsync(async (req, res) => {
+  const result = await getTestResultsForAdminService(req.params.id);
+  res.status(200).json({ success: true, ...result });
 });

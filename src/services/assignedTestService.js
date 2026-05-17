@@ -1,6 +1,57 @@
 import AssignedTest from "../models/assignedTestModel.js";
+import Admission from "../models/admissionModel.js";
+import TestSubmission from "../models/testSubmissionModel.js";
 import { generateAssignId } from "../utils/idGenerator.js";
 import AppError from "../utils/AppError.js";
+import { sendTestInvitationEmail, sendTestUpdateEmail } from "./emailService.js";
+
+// ── Internal: Send invitations to all active students in the batch ─────────────
+
+const sendBatchInvitations = async (record) => {
+  try {
+    const admissions = await Admission.find({
+      batchId: record.batch._id,
+      isDeleted: false,
+      status: "Active",
+    }).populate("studentId", "fullName email studentId dob");
+
+    const sends = admissions
+      .filter((a) => a.studentId?.email)
+      .map((a) =>
+        sendTestInvitationEmail({ student: a.studentId, test: record }).catch(
+          (err) => console.error(`Email failed for ${a.studentId.email}:`, err.message)
+        )
+      );
+
+    await Promise.allSettled(sends);
+  } catch (err) {
+    console.error("sendBatchInvitations error:", err.message);
+  }
+};
+
+// ── Internal: Send update notifications to all active students in the batch ───
+
+const sendBatchUpdateNotifications = async (record) => {
+  try {
+    const admissions = await Admission.find({
+      batchId: record.batch._id,
+      isDeleted: false,
+      status: "Active",
+    }).populate("studentId", "fullName email studentId dob");
+
+    const sends = admissions
+      .filter((a) => a.studentId?.email)
+      .map((a) =>
+        sendTestUpdateEmail({ student: a.studentId, test: record }).catch(
+          (err) => console.error(`Update email failed for ${a.studentId.email}:`, err.message)
+        )
+      );
+
+    await Promise.allSettled(sends);
+  } catch (err) {
+    console.error("sendBatchUpdateNotifications error:", err.message);
+  }
+};
 
 // ── Create ────────────────────────────────────────────────────────────────────
 
@@ -20,9 +71,14 @@ export const createAssignedTestService = async (body, userId) => {
   });
 
   // Return populated
-  return AssignedTest.findById(assigned._id)
+  const populated = await AssignedTest.findById(assigned._id)
     .populate("questionPaper", "paperId title duration totalMarks passingMarks difficulty")
     .populate("batch", "batchId batchName status");
+
+  // Fire-and-forget: send email invitations to all active students in the batch
+  sendBatchInvitations(populated);
+
+  return populated;
 };
 
 // ── Update ────────────────────────────────────────────────────────────────────
@@ -42,9 +98,14 @@ export const updateAssignedTestService = async (id, body) => {
 
   await record.save();
 
-  return AssignedTest.findById(record._id)
+  const populated = await AssignedTest.findById(record._id)
     .populate("questionPaper", "paperId title duration totalMarks passingMarks difficulty")
     .populate("batch", "batchId batchName status");
+
+  // Fire-and-forget: notify all active students about the update
+  sendBatchUpdateNotifications(populated);
+
+  return populated;
 };
 
 // ── Soft Delete ───────────────────────────────────────────────────────────────
@@ -58,6 +119,47 @@ export const deleteAssignedTestService = async (id) => {
   await record.save();
 
   return record;
+};
+
+// ── Get Results for Admin ─────────────────────────────────────────────────────
+
+export const getTestResultsForAdminService = async (assignedTestId) => {
+  const record = await AssignedTest.findOne({ _id: assignedTestId, isDeleted: false })
+    .populate("questionPaper", "paperId title totalMarks passingMarks difficulty")
+    .populate("batch", "batchId batchName");
+
+  if (!record) throw new AppError("Assigned test not found", 404);
+
+  const allSubmissions = await TestSubmission.find({
+    assignedTest: assignedTestId,
+    isDeleted: false,
+  }).populate("student", "studentId fullName email");
+
+  // Deduplicate: per student keep Submitted/TimedOut over InProgress
+  const studentMap = new Map();
+  for (const sub of allSubmissions) {
+    const sid = sub.student?._id?.toString();
+    if (!sid) continue;
+    const existing = studentMap.get(sid);
+    if (!existing) { studentMap.set(sid, sub); continue; }
+    const priority = (s) => (s.status === 'InProgress' ? 0 : 1);
+    if (priority(sub) > priority(existing)) studentMap.set(sid, sub);
+  }
+  const submissions = Array.from(studentMap.values());
+
+  const appeared = submissions.filter((s) => s.status !== "InProgress").length;
+  const passed = submissions.filter((s) => s.isPassed).length;
+  const failed = appeared - passed;
+  const avgScore =
+    appeared > 0
+      ? Math.round(submissions.filter((s) => s.status !== "InProgress").reduce((sum, s) => sum + (s.percentage || 0), 0) / appeared)
+      : 0;
+
+  return {
+    test: record,
+    submissions,
+    summary: { appeared, passed, failed, avgScore },
+  };
 };
 
 // ── Get All (Paginated) ───────────────────────────────────────────────────────

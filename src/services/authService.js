@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import User from '../models/userModel.js';
+import Student from '../models/studentModel.js';
 import RefreshToken from '../models/refreshTokenModel.js';
 import {
   generateAccessToken,
@@ -120,19 +121,22 @@ export const refreshTokenService = async ({ refreshToken }) => {
     throw new AppError('Refresh token expired or invalid.', 401);
   }
 
-  const user = await User.findById(decoded.userId);
-
-  if (!user || !user.isActive) {
-    throw new AppError('User not found or inactive.', 401);
-  }
-
-  const sessionUserRole = normalizeSessionRole(user.role);
-  const sessionUser = {
-    ...user.toObject(),
-    role: sessionUserRole,
-  };
-
   const rememberMe = storedToken.rememberMe || false;
+  let sessionUser;
+
+  if (storedToken.userType === 'student') {
+    const student = await Student.findById(decoded.userId);
+    if (!student || !student.isActive || student.isDeleted) {
+      throw new AppError('Student not found or inactive.', 401);
+    }
+    sessionUser = { _id: student._id, role: 'STUDENT' };
+  } else {
+    const user = await User.findById(decoded.userId);
+    if (!user || !user.isActive) {
+      throw new AppError('User not found or inactive.', 401);
+    }
+    sessionUser = { ...user.toObject(), role: normalizeSessionRole(user.role) };
+  }
 
   const newAccessToken = generateAccessToken(sessionUser);
   const newRefreshToken = generateRefreshToken(sessionUser, rememberMe);
@@ -143,10 +147,11 @@ export const refreshTokenService = async ({ refreshToken }) => {
   await RefreshToken.deleteOne({ token: refreshToken });
 
   await RefreshToken.create({
-    userId: user._id,
+    userId: sessionUser._id,
     token: newRefreshToken,
     expiresAt,
     rememberMe,
+    userType: storedToken.userType || 'user',
   });
 
   return {

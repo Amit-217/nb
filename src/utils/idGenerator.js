@@ -158,3 +158,11 @@ export const generateAssignId = async () => {
   const seq = await getNextSequence('AT');
   return `AT${String(seq).padStart(4, '0')}`;
 };
+
+/**
+ * Generate Test Submission ID like TS0001
+ */
+export const generateSubmissionId = async () => {
+  const seq = await getNextSequence('TS');
+  return `TS${String(seq).padStart(4, '0')}`;
+};

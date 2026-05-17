@@ -15,10 +15,12 @@ import {
   resendOtpController,
   resetPasswordController
 } from '../controllers/authController.js';
+import { studentLoginController } from '../controllers/studentAuthController.js';
 
 const router = express.Router();
 
 router.post('/login', validate(loginSchema), loginController);
+router.post('/student-login', studentLoginController);
 router.post('/logout', auth, logoutController);
 router.post('/refresh', refreshTokenController);
 router.post('/forgot-password', validate(forgotPasswordSchema), forgotPasswordController);

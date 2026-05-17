@@ -24,6 +24,12 @@ const refreshTokenSchema = new Schema(
       type: Boolean,
       default: false,
     },
+
+    userType: {
+      type: String,
+      enum: ['user', 'student'],
+      default: 'user',
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

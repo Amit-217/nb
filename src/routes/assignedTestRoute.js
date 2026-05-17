@@ -11,6 +11,7 @@ import {
   deleteAssignedTest,
   getAllAssignedTests,
   getAssignedTestById,
+  getTestResultsForAdmin,
 } from '../controllers/assignedTestController.js';
 
 const router = express.Router();
@@ -18,6 +19,7 @@ const router = express.Router();
 router.use(auth);
 
 router.get('/', getAllAssignedTests);
+router.get('/:id/results', getTestResultsForAdmin);
 router.get('/:id', getAssignedTestById);
 
 router.post(
