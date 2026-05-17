@@ -127,6 +127,14 @@ export const generateInvoiceNo = async () => {
 };
 
 /**
+ * Generate Paper ID like QP0001
+ */
+export const generatePaperId = async () => {
+  const seq = await getNextSequence('QP');
+  return `QP${String(seq).padStart(4, '0')}`;
+};
+
+/**
  * Generate report number like NIIT/VP/MT/25-26/0001
  * based on customer and report type
  * 
