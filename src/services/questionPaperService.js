@@ -2,6 +2,21 @@ import QuestionPaper from "../models/questionPaperModel.js";
 import { generatePaperId } from "../utils/idGenerator.js";
 import AppError from "../utils/AppError.js";
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+/**
+ * Compute total marks from a question items array.
+ * - direct items: use item.marks
+ * - passage items: sum marks of all sub-questions
+ */
+const computeItemsTotal = (items = []) =>
+  items.reduce((sum, item) => {
+    if (item.type === "passage") {
+      return sum + (item.questions || []).reduce((s, q) => s + (q.marks || 0), 0);
+    }
+    return sum + (item.marks || 0);
+  }, 0);
+
 // ── Create ────────────────────────────────────────────────────────────────────
 
 export const createQuestionPaperService = async (body) => {
@@ -17,8 +32,7 @@ export const createQuestionPaperService = async (body) => {
   } = body;
 
   // Auto-calculate totalMarks from questions if not provided
-  const computedTotal =
-    totalMarks ?? questions.reduce((sum, q) => sum + (q.marks || 0), 0);
+  const computedTotal = totalMarks ?? computeItemsTotal(questions);
 
   // Default passing marks to 40% if not provided
   const computedPassing =
@@ -70,8 +84,7 @@ export const updateQuestionPaperService = async (id, body) => {
   if (questions !== undefined) {
     paper.questions = questions;
     // Recalculate totalMarks when questions change (unless explicitly provided)
-    paper.totalMarks =
-      totalMarks ?? questions.reduce((sum, q) => sum + (q.marks || 0), 0);
+    paper.totalMarks = totalMarks ?? computeItemsTotal(questions);
     paper.passingMarks =
       passingMarks ?? Math.floor(paper.totalMarks * 0.4);
   } else {
