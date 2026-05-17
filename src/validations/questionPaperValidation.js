@@ -37,11 +37,22 @@ const passageQuestionSchema = z.object({
     .min(1, 'Passage must have at least one question'),
 });
 
+// ── Subjective (fill-in-the-blank / typed answer) item ────────────────────────
+
+const subjectiveQuestionSchema = z.object({
+  type: z.literal('subjective'),
+  questionText: z.string().min(1, 'Question text is required'),
+  correctAnswer: z.string().min(1, 'Correct answer is required'),
+  marks: z.number().min(0, 'Marks must be 0 or greater').default(1),
+  explanation: z.string().optional().nullable(),
+});
+
 // ── Union question item ───────────────────────────────────────────────────────
 
 const questionItemSchema = z.discriminatedUnion('type', [
   directQuestionSchema,
   passageQuestionSchema,
+  subjectiveQuestionSchema,
 ]);
 
 // ── Create schema ─────────────────────────────────────────────────────────────

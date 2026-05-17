@@ -25,7 +25,7 @@ const questionItemSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ["direct", "passage"],
+      enum: ["direct", "passage", "subjective"],
       required: true,
       default: "direct",
     },
@@ -36,6 +36,9 @@ const questionItemSchema = new mongoose.Schema(
     correctOptionIndex: { type: Number, default: 0 },
     marks: { type: Number, min: 0, default: 1 },
     explanation: { type: String, default: null },
+
+    // ── Fields for type === "subjective" ──────────────────────────────────────
+    correctAnswer: { type: String, default: null },
 
     // ── Fields for type === "passage" ─────────────────────────────────────────
     passageText: { type: String, default: null },
