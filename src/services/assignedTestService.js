@@ -162,6 +162,18 @@ export const getTestResultsForAdminService = async (assignedTestId) => {
   };
 };
 
+// ── Helper: Compute effective status based on time ────────────────────────────
+
+const computeEffectiveStatus = (record) => {
+  if (record.status === "Cancelled") return "Cancelled";
+  const now = Date.now();
+  const start = new Date(record.scheduledAt).getTime();
+  const durationMs = (record.duration || record.questionPaper?.duration || 60) * 60 * 1000;
+  if (now < start) return "Upcoming";
+  if (now < start + durationMs) return "Ongoing";
+  return "Completed";
+};
+
 // ── Get All (Paginated) ───────────────────────────────────────────────────────
 
 export const getAllAssignedTestsService = async (query = {}) => {
@@ -169,7 +181,6 @@ export const getAllAssignedTestsService = async (query = {}) => {
 
   const filter = { isDeleted: false };
 
-  if (status && status !== "All") filter.status = status;
   if (batch && batch !== "All") filter.batch = batch;
 
   const skip = (Number(page) - 1) * Number(limit);
@@ -186,9 +197,21 @@ export const getAllAssignedTestsService = async (query = {}) => {
     AssignedTest.countDocuments(filter),
   ]);
 
+  // Compute effective status for each record (time-based, not DB-stored)
+  let records = data.map((r) => {
+    const obj = r.toObject();
+    obj.status = computeEffectiveStatus(r);
+    return obj;
+  });
+
+  // Filter by effective status after computation
+  if (status && status !== "All") {
+    records = records.filter((r) => r.status === status);
+  }
+
   // Apply search on populated fields (post-populate filter)
   const filtered = search
-    ? data.filter((r) => {
+    ? records.filter((r) => {
         const s = search.toLowerCase();
         return (
           r.questionPaper?.title?.toLowerCase().includes(s) ||
@@ -197,7 +220,7 @@ export const getAllAssignedTestsService = async (query = {}) => {
           r.assignId?.toLowerCase().includes(s)
         );
       })
-    : data;
+    : records;
 
   return {
     tests: filtered,
