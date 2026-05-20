@@ -40,9 +40,17 @@ export const getMyTestsService = async (studentId) => {
     isDeleted: false,
   }).select('assignedTest status score totalMarks percentage isPassed submittedAt');
 
+  // Prefer Submitted/TimedOut over InProgress if multiple records exist
   const submissionMap = {};
   submissions.forEach((s) => {
-    submissionMap[s.assignedTest.toString()] = s;
+    const key = s.assignedTest.toString();
+    const existing = submissionMap[key];
+    if (!existing) {
+      submissionMap[key] = s;
+    } else {
+      const priority = (sub) => (sub.status === 'InProgress' ? 0 : 1);
+      if (priority(s) > priority(existing)) submissionMap[key] = s;
+    }
   });
 
   return tests.map((t) => ({
