@@ -57,7 +57,10 @@ export const getCurrentSalaryConfigService = async (employeeId) => {
     const currentConfig = await SalaryConfig.findOne({
         employeeId,
         effectiveFrom: { $lte: monthStart }
-    }).sort({ effectiveFrom: -1 }).populate('createdBy', 'name empId role');
+    })
+        // If multiple configs exist for the same effective month, prefer the latest active + newest.
+        .sort({ effectiveFrom: -1, isActive: -1, createdAt: -1 })
+        .populate('createdBy', 'name empId role');
 
     if (!currentConfig) {
         throw new AppError("No applicable salary configuration found for this employee in the current month", 404);
@@ -96,7 +99,8 @@ export const getSalaryConfigOverviewService = async (employeeId) => {
         employeeId,
         effectiveFrom: { $lte: currentMonthStart },
     })
-        .sort({ effectiveFrom: -1 })
+        // If multiple configs exist for the same effective month, prefer the latest active + newest.
+        .sort({ effectiveFrom: -1, isActive: -1, createdAt: -1 })
         .populate('createdBy', 'name empId role');
 
     const futureConfigs = await SalaryConfig.find({
@@ -130,11 +134,59 @@ export const getSalaryForDateService = async (employeeId, targetDate) => {
 };
 
 export const getAllSalaryConfigsService = async () => {
+    // Payroll "Config" table should show ONE row per employee (current applicable config),
+    // while full salary history remains available via `/history/:employeeId`.
+    const now = new Date();
+    const currentMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
     const configs = await SalaryConfig.find()
-        .sort({ effectiveFrom: -1 })
-        .populate('employeeId', 'name empId email')
+        .sort({ employeeId: 1, effectiveFrom: -1, createdAt: -1 })
+        .populate('employeeId', 'name empId email department')
         .populate('createdBy', 'name empId role');
-    return configs;
+
+    const selectedByEmployee = new Map();
+    const nearestFutureByEmployee = new Map();
+
+    for (const config of configs) {
+        const employeeKey = String(config.employeeId?._id || config.employeeId);
+
+        // If we already found an applicable (current/past) config for this employee, skip.
+        if (selectedByEmployee.has(employeeKey)) continue;
+
+        const effectiveFrom = config.effectiveFrom ? new Date(config.effectiveFrom) : null;
+        if (effectiveFrom && effectiveFrom.getTime() <= currentMonthStart.getTime()) {
+            selectedByEmployee.set(employeeKey, config);
+            continue;
+        }
+
+        // Keep a fallback for employees who have only future configs.
+        // We prefer the nearest future config (smallest effectiveFrom > currentMonthStart).
+        if (effectiveFrom && effectiveFrom.getTime() > currentMonthStart.getTime()) {
+            const existing = nearestFutureByEmployee.get(employeeKey);
+            if (!existing) {
+                nearestFutureByEmployee.set(employeeKey, config);
+            } else {
+                const existingEffective = existing.effectiveFrom ? new Date(existing.effectiveFrom) : null;
+                if (existingEffective && effectiveFrom.getTime() < existingEffective.getTime()) {
+                    nearestFutureByEmployee.set(employeeKey, config);
+                }
+            }
+        }
+    }
+
+    // Fill in employees that had no current/past config with the nearest future config (if any).
+    for (const [employeeKey, futureConfig] of nearestFutureByEmployee.entries()) {
+        if (!selectedByEmployee.has(employeeKey)) {
+            selectedByEmployee.set(employeeKey, futureConfig);
+        }
+    }
+
+    // Stable ordering for UI: latest effective month first
+    return Array.from(selectedByEmployee.values()).sort((a, b) => {
+        const aTime = a?.effectiveFrom ? new Date(a.effectiveFrom).getTime() : 0;
+        const bTime = b?.effectiveFrom ? new Date(b.effectiveFrom).getTime() : 0;
+        return bTime - aTime;
+    });
 };
 
 export const toggleSalaryConfigService = async (configId) => {
