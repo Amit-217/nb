@@ -7,7 +7,10 @@ import {
 import {
     createSalaryConfig,
     getCurrentSalaryConfig,
+    getSalaryForDate,
     getSalaryHistory,
+    getFutureSalaryConfigs,
+    getSalaryConfigOverview,
     getAllSalaryConfigs,
     toggleSalaryConfig
 } from '../controllers/salaryConfigController.js';
@@ -19,6 +22,9 @@ router.use(auth, authorize('ADMIN', 'SUPER_ADMIN'));
 
 router.post('/', validate(createSalaryConfigSchema), createSalaryConfig);
 router.get('/current/:employeeId', getCurrentSalaryConfig);
+router.get('/by-date/:employeeId', getSalaryForDate);
+router.get('/future/:employeeId', getFutureSalaryConfigs);
+router.get('/overview/:employeeId', getSalaryConfigOverview);
 router.get('/history/:employeeId', getSalaryHistory);
 router.get('/all', getAllSalaryConfigs);
 router.patch('/:id/toggle', toggleSalaryConfig);

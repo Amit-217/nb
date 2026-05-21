@@ -18,14 +18,15 @@ const calculateSalaryDetails = async (employeeId, month) => {
     const monthNum = parseInt(monthStr, 10);
 
     const startDate = new Date(Date.UTC(year, monthNum - 1, 1));
+    const monthStart = new Date(Date.UTC(year, monthNum - 1, 1));
     const endDate = new Date(Date.UTC(year, monthNum, 0, 23, 59, 59, 999));
-    const daysInMonth = new Date(year, monthNum, 0).getDate();
+    const daysInMonth = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
 
-    // 2. Fetch Applicable Salary Config
+    // 2. Fetch Applicable Salary Config based on month-level effectiveFrom
     const activeSalary = await SalaryConfig.findOne({
         employeeId,
-        effectiveFrom: { $lte: endDate }
-    }).sort({ effectiveFrom: -1 });
+        effectiveFrom: { $lte: monthStart }
+    }).sort({ effectiveFrom: -1, createdAt: -1 });
 
     if (!activeSalary) {
         throw new AppError('No applicable salary configuration found for this employee in this month', 400);
@@ -53,6 +54,11 @@ const calculateSalaryDetails = async (employeeId, month) => {
         }
     ]);
 
+    const markedDaysCount = await OfficeAttendance.countDocuments({
+        employeeId: new mongoose.Types.ObjectId(employeeId),
+        date: { $gte: startDate, $lte: endDate }
+    });
+
     const counts = {
         PRESENT: 0,
         HOLIDAY: 0,
@@ -68,6 +74,7 @@ const calculateSalaryDetails = async (employeeId, month) => {
 
     const payableDays = counts.PRESENT + counts.HOLIDAY + counts.LEAVE;
     const totalAbsent = counts.ABSENT;
+    const notMarkedDays = Math.max(0, daysInMonth - markedDaysCount);
 
     // 4. Aggregate Overtime (Only APPROVED)
     const overtimeRecords = await Overtime.find({
@@ -78,8 +85,9 @@ const calculateSalaryDetails = async (employeeId, month) => {
 
     const overtimeUnits = overtimeRecords.reduce((sum, record) => sum + record.units, 0);
     
-    // OT uses fixed 30-day rate as requested
-    const defaultOTRate = perDaySalaryForOT / 8; // Assuming 8-hour shift units
+    // OT uses fixed 30-day rate as requested.
+    // 1 overtime unit = 8 hours. Fractional units like 0.5 are supported.
+    const defaultOTRate = perDaySalaryForOT / 8;
     const overtimeAmount = overtimeUnits * (activeSalary.overtimeRate || defaultOTRate);
 
     // 5. Calculate Total Outstanding Advance
@@ -93,33 +101,35 @@ const calculateSalaryDetails = async (employeeId, month) => {
     }, 0);
 
     const advanceTotal = 0; // Default to 0 for calculation, will be overridden by manual entry
-
+    const bonusAmount = 0; // Default to zero unless provided
 
     // 6. Calculate Net Salary
-    // If payable days equals total days in month → full salary (no deduction)
-    // Otherwise → pay only for payable days (deduct ALL non-payable days including unmarked)
+    // If payable days equals total days in month → base salary is paid, otherwise deduct absent/unmarked days.
     const nonPayableDays = daysInMonth - payableDays;
     const deductionAmount = payableDays >= daysInMonth
         ? 0
         : nonPayableDays * perDaySalaryForDeduction;
 
-    // pfAmount = 0 here; will be set manually in generateSalaryService
-    const netSalary = Math.max(0, baseSalary - deductionAmount);
+    const grossSalary = baseSalary + overtimeAmount + bonusAmount;
+    const netSalary = Math.max(0, grossSalary - deductionAmount);
 
     return {
         employeeId,
         month,
         baseSalary,
+        grossSalary,
         perDaySalary: perDaySalaryForDeduction,
         daysInMonth,
         payableDays,
         absentDays: totalAbsent,
+        notMarkedDays,
         overtimeUnits,
         overtimeAmount,
         advanceTotal: 0,
         totalOutstandingAdvance,
         deductionAmount,
-        pfAmount: 0,
+        standardDeduction: 0,
+        bonusAmount,
         netSalary,
         employeeDetails: {
             name: employee.name,
@@ -141,12 +151,28 @@ export const generateSalaryService = async (body, adminId) => {
     // 3. Perform Calculations
     const details = await calculateSalaryDetails(employeeId, month);
     
-    // 4. Apply manual PF and Advance deductions
-    const manualPfDeduction = Number(body.pfDeduction || 0);
+    // 4. Apply manual Standard Deduction, Advance deduction and Bonus
+    const manualStandardDeduction = Number(body.standardDeduction || 0);
     const manualAdvanceDeduction = Number(body.advanceDeduction || 0);
-    details.pfAmount = manualPfDeduction;
+    const bonusAmount = Number(body.bonusAmount || 0);
+
+    if (manualStandardDeduction < 0) {
+        throw new AppError('Standard deduction cannot be negative', 400);
+    }
+    if (manualAdvanceDeduction < 0) {
+        throw new AppError('Advance deduction cannot be negative', 400);
+    }
+    if (manualAdvanceDeduction > details.totalOutstandingAdvance) {
+        throw new AppError('Advance deduction cannot be greater than outstanding advance', 400);
+    }
+
+    details.standardDeduction = manualStandardDeduction;
     details.advanceTotal = manualAdvanceDeduction;
-    details.netSalary = Math.max(0, details.netSalary - manualPfDeduction - manualAdvanceDeduction);
+    details.bonusAmount = bonusAmount;
+    details.grossSalary = details.baseSalary + details.overtimeAmount + bonusAmount;
+    details.netSalary = Math.max(0,
+        details.grossSalary - details.deductionAmount - details.standardDeduction - manualAdvanceDeduction
+    );
 
     // 5. Save Record
     const salaryRecord = await SalaryRecord.create({
@@ -270,11 +296,38 @@ export const deleteSalaryRecordService = async (id) => {
     const record = await SalaryRecord.findById(id);
     if (!record) throw new AppError('Salary record not found', 404);
 
-    // If already PAID, maybe restrict deletion? 
-    // Usually, admins should be allowed to dev-correct records. 
-    // But if paid, it affects finances.
-    // For now, allow deletion but maybe warn in frontend.
+    if (record.advanceTotal > 0) {
+        await revertAdvances(record.employeeId, record.advanceTotal);
+    }
 
     await SalaryRecord.findByIdAndDelete(id);
     return true;
+};
+
+const revertAdvances = async (employeeId, amountToRevert) => {
+    let remainingReversion = amountToRevert;
+    // Fetch recently repaid advances, sorting by descending repaidDate
+    const paidAdvances = await Advance.find({
+        employeeId,
+        repaidAmount: { $gt: 0 }
+    }).sort({ repaidDate: -1 });
+
+    for (const adv of paidAdvances) {
+        if (remainingReversion <= 0) break;
+
+        const amountToSubtract = Math.min(remainingReversion, adv.repaidAmount);
+        
+        adv.repaidAmount -= amountToSubtract;
+        remainingReversion -= amountToSubtract;
+
+        if (adv.repaidAmount === 0) {
+            adv.status = 'PENDING';
+            adv.isRepaid = false;
+            adv.repaidDate = null;
+        } else {
+            adv.status = 'PARTIAL';
+            adv.isRepaid = false;
+        }
+        await adv.save();
+    }
 };

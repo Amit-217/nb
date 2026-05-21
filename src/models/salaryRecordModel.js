@@ -61,7 +61,27 @@ const salaryRecordSchema = new Schema(
             default: 0,
         },
 
-        pfAmount: {
+        standardDeduction: {
+            type: Number,
+            required: true,
+            default: 0,
+            // Backward-compatible alias for legacy stored field names.
+            alias: 'pfAmount',
+        },
+
+        notMarkedDays: {
+            type: Number,
+            required: true,
+            default: 0,
+        },
+
+        bonusAmount: {
+            type: Number,
+            required: true,
+            default: 0,
+        },
+
+        grossSalary: {
             type: Number,
             required: true,
             default: 0,
@@ -94,7 +114,11 @@ const salaryRecordSchema = new Schema(
             default: '',
         },
     },
-    { timestamps: true }
+    {
+        timestamps: true,
+        toJSON: { virtuals: true },
+        toObject: { virtuals: true },
+    }
 );
 
 // One salary record per employee per month
