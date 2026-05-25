@@ -87,7 +87,6 @@ const invoiceSchema = new mongoose.Schema(
         },
         paymentMode: {
             type: String,
-            enum: ["Cash", "UPI", "Bank Transfer", "Cheque", "Immediate", "30 Days", "45 Days"],
             default: null
         },
 
