@@ -7,6 +7,8 @@ export const createCustomerSchema = z.object({
         mobile: z.string().regex(/^[0-9]{10}$/, 'Mobile number must be exactly 10 digits'),
         email: z.string().email('Invalid email format').optional().or(z.literal('')),
         city: z.string().optional(),
+        state: z.string().optional(),
+        stateCode: z.string().optional(),
         address: z.string().optional(),
         gstNo: z.string().optional()
     }),
@@ -19,6 +21,8 @@ export const updateCustomerSchema = z.object({
         mobile: z.string().regex(/^[0-9]{10}$/, 'Mobile number must be exactly 10 digits').optional(),
         email: z.string().email('Enter valid email').optional().or(z.literal('')),
         city: z.string().optional(),
+        state: z.string().optional(),
+        stateCode: z.string().optional(),
         address: z.string().optional(),
         gstNo: z.string().optional(),
         isActive: z.boolean().optional(),

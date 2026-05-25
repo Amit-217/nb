@@ -37,6 +37,14 @@ const customerSchema = new mongoose.Schema(
             type: String,
             default: null
         },
+        state: {
+            type: String,
+            default: null
+        },
+        stateCode: {
+            type: String,
+            default: null
+        },
         gstNo: {
             type: String,
             default: null
