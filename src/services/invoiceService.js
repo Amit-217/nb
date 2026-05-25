@@ -76,7 +76,7 @@ export const getInvoicesService = async (query = {}) => {
 
 export const getInvoiceByIdService = async (id) => {
     const invoice = await Invoice.findOne({ _id: id, isDeleted: false })
-        .populate("customerId", "companyName contactPerson mobile email address gstNo")
+        .populate("customerId", "companyName contactPerson mobile email address city state stateCode gstNo")
         .populate("quotationId", "quotationNo");
     if (!invoice) throw new AppError("Invoice not found", 404);
     return invoice;
