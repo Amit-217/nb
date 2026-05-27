@@ -55,6 +55,7 @@ const invoiceSchema = new mongoose.Schema(
         deliveryNote: { type: String, default: null },
         deliveryNoteDate: { type: Date, default: null },
         supplierRef: { type: String, default: null },
+        otherReferences: { type: String, default: null },
         buyerOrderNo: { type: String, default: null },
         buyerOrderDate: { type: Date, default: null },
         documentNo: { type: String, default: null },
