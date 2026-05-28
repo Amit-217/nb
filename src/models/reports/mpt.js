@@ -38,6 +38,7 @@ const magneticParticleSchema = new mongoose.Schema({
   jobDetails: {
     customer: { type: String },
     client: { type: String },
+    project: { type: String },
     reportDate: { type: Date },
     inspectionDate: { type: Date },
     inspectionEndDate: { type: Date },
@@ -47,7 +48,7 @@ const magneticParticleSchema = new mongoose.Schema({
 
     stageOfInspection: {
       type: String,
-      enum: ["After welding", "As Casting", "After Machining"]
+      enum: ["After Welding", "After Casting", "After Machining","After Forging"]
     },
 
     material: { type: String },
@@ -58,14 +59,14 @@ const magneticParticleSchema = new mongoose.Schema({
 
     typeOfJoint: {
       type: String,
-      enum: ["Butt", "Corner", "T Joint", "NA"]
+      enum: ["Butt", "Corner", "T Joint", "N/A"]
     },
 
     surfaceCondition: { type: String },
 
     weldingProcess: {
       type: String,
-      enum: ["SMAW", "GMAW", "FCAW", "SAW", "GTAW", "MAG"]
+      enum: ["SMAW", "GMAW", "FCAW", "SAW", "GTAW", "MAG","N/A"]
     }
   },
 
@@ -73,7 +74,7 @@ const magneticParticleSchema = new mongoose.Schema({
   equipmentDetails: {
     equipmentType: {
       type: String,
-      enum: ["Yoke"]
+      
     },
     srNo: { type: String },
     make: { type: String },
@@ -111,8 +112,7 @@ const magneticParticleSchema = new mongoose.Schema({
       enum: ["Longitudinal", "Circular", "Longitudinal & Circular"]
     },
     lightEquipmentUsed: {
-      type: String,
-      enum: ["Bulb"]
+      type: String,  
     },
     magnetizingMethod: {
       type: String,
@@ -125,7 +125,6 @@ const magneticParticleSchema = new mongoose.Schema({
     },
     magneticFieldDirectionVerifiedBy: {
       type: String,
-      enum: ["Pie Gauge"]
     },
     gaussMeterReading: { type: String },
     current: { type: String },
