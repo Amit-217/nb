@@ -58,7 +58,7 @@ const ptSchema = new mongoose.Schema({
 
     stageOfInspection: {
       type: String,
-      enum: ["After welding", "As Casting", "After Machining"]
+      enum: ["After Welding", "After Casting", "After Machining", "After Forging"]
     },
 
     thickness: { type: String },
@@ -78,7 +78,7 @@ const ptSchema = new mongoose.Schema({
 
     weldingProcess: {
       type: String,
-      enum: ["SMAW", "GMAW", "FCAW", "SAW", "GTAW", "MAG"]
+      enum: ["SMAW", "GMAW", "FCAW", "SAW", "GTAW", "MAG", "N/A"]
     }
   },
 

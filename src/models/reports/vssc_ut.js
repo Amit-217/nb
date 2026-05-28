@@ -141,7 +141,7 @@ const vsscUtSchema = new mongoose.Schema({
   // 🟢 FINAL EVALUATION
   disposition: {
     type: String,
-    enum: ["ACCEPTED", "NOT ACCEPTED"]
+    
   },
 
   evaluation: {
