@@ -86,8 +86,8 @@ const calculateSalaryDetails = async (employeeId, month) => {
     const overtimeUnits = overtimeRecords.reduce((sum, record) => sum + record.units, 0);
     
     // OT uses fixed 30-day rate as requested.
-    // 1 overtime unit = 8 hours. Fractional units like 0.5 are supported.
-    const defaultOTRate = perDaySalaryForOT / 8;
+    // 1 overtime unit = 1 day.
+    const defaultOTRate = perDaySalaryForOT;
     const overtimeAmount = overtimeUnits * (activeSalary.overtimeRate || defaultOTRate);
 
     // 5. Calculate Total Outstanding Advance
