@@ -27,7 +27,8 @@ export const getAllAWSDReportsService = async (query = {}) => {
         filter.$or = [
             { reportNo: { $regex: search, $options: "i" } },
             { project: { $regex: search, $options: "i" } },
-            { weldIdentification: { $regex: search, $options: "i" } },
+            { jobDescription: { $regex: search, $options: "i" } },
+            { drawingNo: { $regex: search, $options: "i" } },
         ];
     }
 

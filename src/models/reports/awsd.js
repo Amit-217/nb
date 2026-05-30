@@ -9,15 +9,59 @@ const awsdSchema = new mongoose.Schema({
   reportType: { type: String, default: "AWSD" },
   reportNo: { type: String, required: true },
   status: { type: String, enum: ["draft", "final"], default: "draft" },
+  dateOfInspection: { type: Date },
   project: { type: String },
-  weldIdentification: { type: String },
-  materialThickness: { type: String },
-  weldJointAWS: { type: String },
+  jobDescription: { type: String },
+  drawingNo: { type: String },
+  calibrationBlock: { type: String },
+  qtyOfJts: { type: String },
+  flawDetectorSrNo: { type: String },
   weldingProcess: { type: String },
-  qualityRequirementsSection: { type: String },
-  evaluation: { type: String },
-  observations: { type: mongoose.Schema.Types.Mixed },
+  machineCalibration: { type: String },
+  surfaceCondition: { type: String },
+  poNo: { type: String },
+  couplant: { type: String },
+  stageOfInspection: { type: String },
+  material: { type: String },
+  qapNo: { type: String },
+  accStandard: { type: String },
+
+  // Probe Details
+  probe: { type: String },
+  probeAngle: { type: String },
+  frequency: { type: String },
+  range: { type: String },
+  scanningSensitivity: { type: String },
+  referenceDb: { type: String },
+  scanningDb: { type: String },
+
+
+  observations: [{
+    serialNo: { type: String },
+    jointDetails: { type: String },
+    drawingNoPartNo: { type: String },
+    jobThickness: { type: String },
+    partNo: { type: String },
+    transducerAngle: { type: String },
+    jointNo: { type: String },
+    decibels: {
+      indicationLevelA: { type: String },
+      referenceLevelB: { type: String },
+      attenuationFactorC: { type: String },
+      indicationRatingD: { type: String }
+    },
+    discontinuity: {
+      length: { type: String },
+      angularDistance: { type: String },
+      depthFromASurface: { type: String },
+      distanceX: { type: String },
+      distanceY: { type: String }
+    },
+    discontinuityEvaluation: { type: String },
+    remarks: { type: String }
+  }],
   certification: { type: mongoose.Schema.Types.Mixed },
+
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
