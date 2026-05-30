@@ -35,7 +35,7 @@ export const getAllAWSDReportsService = async (query = {}) => {
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
-        AWSDReport.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
+        AWSDReport.find(filter).populate("customerId", "companyName shortCode").sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
         AWSDReport.countDocuments(filter),
     ]);
 
