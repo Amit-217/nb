@@ -85,7 +85,7 @@ const invoiceSchema = new mongoose.Schema(
 
         status: {
             type: String,
-            enum: ["Draft", "Sent", "Paid", "Partial", "Cancelled"],
+            enum: ["Draft", "Final"],
             default: "Draft"
         },
         paymentMode: {
