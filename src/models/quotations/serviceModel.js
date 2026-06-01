@@ -80,6 +80,12 @@ const quotationSchema = new mongoose.Schema(
       designation: String
     },
 
+    status: {
+      type: String,
+      enum: ["Draft", "Final"],
+      default: "Draft"
+    },
+
     isActive: {
       type: Boolean,
       default: true

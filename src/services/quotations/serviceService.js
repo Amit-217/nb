@@ -14,7 +14,7 @@ const enforceServiceQuotationMath = (body) => {
         });
     }
     const ext = body.extraCharges || {};
-    const extraTotal = (ext.transportation || 0) + (ext.lodging || 0) + (ext.boarding || 0) + (ext.minimumVisit || 0);
+    const extraTotal = (parseFloat(ext.transportation) || 0) + (parseFloat(ext.lodging) || 0) + (parseFloat(ext.boarding) || 0) + (parseFloat(ext.minimumVisit) || 0);
     subtotal += extraTotal;
 
     body.subtotal = subtotal;
