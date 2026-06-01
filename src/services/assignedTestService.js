@@ -233,6 +233,35 @@ export const getAllAssignedTestsService = async (query = {}) => {
   };
 };
 
+// ── Get Submission Detail for Admin ──────────────────────────────────────────
+
+export const getSubmissionDetailForAdminService = async (testId, submissionId) => {
+  const submission = await TestSubmission.findOne({
+    _id: submissionId,
+    assignedTest: testId,
+  }).populate('student', 'studentId fullName email');
+
+  if (!submission) throw new AppError('Submission not found', 404);
+
+  const assignedTest = await AssignedTest.findOne({ _id: testId, isDeleted: false })
+    .populate('questionPaper');
+
+  if (!assignedTest) throw new AppError('Assigned test not found', 404);
+
+  return {
+    student: submission.student,
+    score: submission.score,
+    totalMarks: submission.totalMarks,
+    percentage: submission.percentage,
+    isPassed: submission.isPassed,
+    status: submission.status,
+    submittedAt: submission.submittedAt,
+    startedAt: submission.startedAt,
+    answers: submission.answers,
+    questionPaper: assignedTest.questionPaper,
+  };
+};
+
 // ── Get By ID ─────────────────────────────────────────────────────────────────
 
 export const getAssignedTestByIdService = async (id) => {
