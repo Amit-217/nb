@@ -9,6 +9,7 @@ const awsdSchema = new mongoose.Schema({
   reportType: { type: String, default: "AWSD" },
   reportNo: { type: String, required: true },
   status: { type: String, enum: ["draft", "final"], default: "draft" },
+  reportDate: { type: Date },
   dateOfInspection: { type: Date },
   project: { type: String },
   jobDescription: { type: String },
