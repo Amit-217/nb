@@ -1,6 +1,31 @@
 import OfficeAttendance from '../models/officeAttendanceModel.js';
+import Overtime from '../models/overtimeModel.js';
 import User from '../models/userModel.js';
 import AppError from '../utils/AppError.js';
+
+// --- CUTOFF / OT helpers ---
+
+const getTotalApprovedOTUnits = async (employeeId) => {
+    const records = await Overtime.find({ employeeId, status: 'APPROVED', units: { $gt: 0 } });
+    return records.reduce((sum, r) => sum + r.units, 0);
+};
+
+// Deducts 1 unit from the oldest APPROVED OT record with units > 0
+const deductOTUnit = async (employeeId) => {
+    const record = await Overtime.findOne({ employeeId, status: 'APPROVED', units: { $gt: 0 } }).sort({ date: 1 });
+    if (!record) throw new AppError('No approved overtime units available to use for CUTOFF.', 400);
+    record.units -= 1;
+    await record.save();
+};
+
+// Restores 1 unit to the most recent APPROVED OT record (undo CUTOFF)
+const restoreOTUnit = async (employeeId) => {
+    const record = await Overtime.findOne({ employeeId, status: 'APPROVED' }).sort({ date: -1 });
+    if (record) {
+        record.units += 1;
+        await record.save();
+    }
+};
 
 export const markAttendanceService = async (body, adminId) => {
     const { employeeId, date, status } = body;
@@ -38,12 +63,23 @@ export const markAttendanceService = async (body, adminId) => {
         }
     }
 
+    if (status === 'CUTOFF') {
+        const available = await getTotalApprovedOTUnits(employeeId);
+        if (available < 1) {
+            throw new AppError('Cannot mark CUTOFF: employee has no approved overtime units available.', 400);
+        }
+    }
+
     const attendance = await OfficeAttendance.create({
         employeeId,
         date: attendanceDate,
         status,
         markedBy: adminId,
     });
+
+    if (status === 'CUTOFF') {
+        await deductOTUnit(employeeId);
+    }
 
     return attendance;
 };
@@ -93,12 +129,24 @@ export const bulkMarkAttendanceService = async (body, adminId) => {
                 }
             }
 
+            if (status === 'CUTOFF') {
+                const available = await getTotalApprovedOTUnits(employeeId);
+                if (available < 1) {
+                    errors.push({ employeeId, message: 'Cannot mark CUTOFF: no approved overtime units available.' });
+                    continue;
+                }
+            }
+
             const attendance = await OfficeAttendance.create({
                 employeeId,
                 date: attendanceDate,
                 status,
                 markedBy: adminId,
             });
+
+            if (status === 'CUTOFF') {
+                await deductOTUnit(employeeId);
+            }
 
             results.push(attendance);
         } catch (error) {
@@ -117,7 +165,9 @@ export const updateAttendanceService = async (id, body, adminId) => {
 
     const { status } = body;
 
-    if (status === 'LEAVE' && attendance.status !== 'LEAVE') {
+    const oldStatus = attendance.status;
+
+    if (status === 'LEAVE' && oldStatus !== 'LEAVE') {
         const attendanceDate = attendance.date;
         const yearStart = new Date(Date.UTC(attendanceDate.getUTCFullYear(), 0, 1));
         const yearEnd = new Date(Date.UTC(attendanceDate.getUTCFullYear(), 11, 31, 23, 59, 59, 999));
@@ -133,9 +183,26 @@ export const updateAttendanceService = async (id, body, adminId) => {
         }
     }
 
+    if (status === 'CUTOFF' && oldStatus !== 'CUTOFF') {
+        const available = await getTotalApprovedOTUnits(attendance.employeeId);
+        if (available < 1) {
+            throw new AppError('Cannot mark CUTOFF: employee has no approved overtime units available.', 400);
+        }
+    }
+
     attendance.status = status;
     attendance.markedBy = adminId;
     await attendance.save();
+
+    // Deduct OT when switching TO CUTOFF
+    if (status === 'CUTOFF' && oldStatus !== 'CUTOFF') {
+        await deductOTUnit(attendance.employeeId);
+    }
+
+    // Restore OT when switching FROM CUTOFF
+    if (oldStatus === 'CUTOFF' && status !== 'CUTOFF') {
+        await restoreOTUnit(attendance.employeeId);
+    }
 
     return attendance;
 };
