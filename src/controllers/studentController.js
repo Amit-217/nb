@@ -50,3 +50,23 @@ export const deleteStudent = catchAsync(async (req, res, next) => {
         data: student
     });
 });
+
+export const archiveStudent = catchAsync(async (req, res, next) => {
+    const student = await studentService.archiveStudentService(req.params.id);
+
+    res.status(200).json({
+        success: true,
+        message: "Student archived successfully",
+        data: student
+    });
+});
+
+export const unarchiveStudent = catchAsync(async (req, res, next) => {
+    const student = await studentService.unarchiveStudentService(req.params.id);
+
+    res.status(200).json({
+        success: true,
+        message: "Student restored successfully",
+        data: student
+    });
+});

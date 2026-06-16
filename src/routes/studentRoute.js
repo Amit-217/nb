@@ -14,5 +14,7 @@ router.get('/', studentController.getStudents);
 router.get('/:id', studentController.getStudentById);
 router.put('/:id', validate(updateStudentSchema), studentController.updateStudent);
 router.delete('/:id', studentController.deleteStudent);
+router.patch('/:id/archive', studentController.archiveStudent);
+router.patch('/:id/unarchive', studentController.unarchiveStudent);
 
 export default router;

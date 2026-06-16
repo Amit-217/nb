@@ -63,10 +63,13 @@ export const getAdmissionsService = async (queryReq) => {
     if (queryReq.courseId) query.courseId = queryReq.courseId;
 
     let admissions = await Admission.find(query)
-        .populate('studentId', 'fullName name mobile studentId')
+        .populate('studentId', 'fullName name mobile studentId isActive')
         .populate('courseId', 'courseName title duration courseId')
         .populate('batchId', 'batchName timing batchId')
         .sort({ createdAt: -1 });
+
+    // ── Exclude admissions for archived students ─────────────────────
+    admissions = admissions.filter(adm => adm.studentId?.isActive !== false);
 
     // ── Calculate payment status for each admission ──────────────────
     const admissionsWithPayments = await Promise.all(admissions.map(async (adm) => {

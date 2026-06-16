@@ -13,10 +13,10 @@ const sendBatchInvitations = async (record) => {
       batchId: record.batch._id,
       isDeleted: false,
       status: "Active",
-    }).populate("studentId", "fullName email studentId dob");
+    }).populate("studentId", "fullName email studentId dob isActive");
 
     const sends = admissions
-      .filter((a) => a.studentId?.email)
+      .filter((a) => a.studentId?.email && a.studentId?.isActive !== false)
       .map((a) =>
         sendTestInvitationEmail({ student: a.studentId, test: record }).catch(
           (err) => console.error(`Email failed for ${a.studentId.email}:`, err.message)
@@ -37,10 +37,10 @@ const sendBatchUpdateNotifications = async (record) => {
       batchId: record.batch._id,
       isDeleted: false,
       status: "Active",
-    }).populate("studentId", "fullName email studentId dob");
+    }).populate("studentId", "fullName email studentId dob isActive");
 
     const sends = admissions
-      .filter((a) => a.studentId?.email)
+      .filter((a) => a.studentId?.email && a.studentId?.isActive !== false)
       .map((a) =>
         sendTestUpdateEmail({ student: a.studentId, test: record }).catch(
           (err) => console.error(`Update email failed for ${a.studentId.email}:`, err.message)

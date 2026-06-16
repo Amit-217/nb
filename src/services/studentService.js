@@ -56,6 +56,13 @@ export const getStudentsService = async (queryReq) => {
     // Filter out soft-deleted explicitly
     const query = { isDeleted: false };
 
+    // Active-only filter (for dropdowns / admissions)
+    if (queryReq.activeOnly === 'true') {
+        query.isActive = true;
+    } else if (queryReq.archived === 'true') {
+        query.isActive = false;
+    }
+
     // Optional Search Filter over Name or Mobile
     if (queryReq.search) {
         query.$or = [
@@ -122,6 +129,34 @@ export const deleteStudentService = async (id) => {
     const student = await Student.findOneAndUpdate(
         { _id: id, isDeleted: false },
         { isDeleted: true },
+        { new: true }
+    );
+
+    if (!student) {
+        throw new AppError("Student not found", 404);
+    }
+
+    return student;
+};
+
+export const archiveStudentService = async (id) => {
+    const student = await Student.findOneAndUpdate(
+        { _id: id, isDeleted: false },
+        { isActive: false },
+        { new: true }
+    );
+
+    if (!student) {
+        throw new AppError("Student not found", 404);
+    }
+
+    return student;
+};
+
+export const unarchiveStudentService = async (id) => {
+    const student = await Student.findOneAndUpdate(
+        { _id: id, isDeleted: false },
+        { isActive: true },
         { new: true }
     );
 
