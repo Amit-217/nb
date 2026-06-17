@@ -2,6 +2,7 @@ import Batch from "../models/batchModel.js";
 import Course from "../models/courseModel.js";
 import { generateBatchId } from "../utils/idGenerator.js";
 import AppError from "../utils/AppError.js";
+import { cascadeBatchCompletion } from "../utils/batchCascade.js";
 
 export const createBatchService = async (body) => {
   const { batchName, courseId, startDate, endDate, status } = body;
@@ -52,15 +53,35 @@ export const updateBatchService = async (batchId, body) => {
     throw new AppError("Batch not found", 404);
   }
 
-  const { batchName, startDate, endDate, status, isActive } = body;
+  const { batchName, startDate, endDate, isActive } = body;
+  const previousStatus = batch.status;
 
   if (batchName) batch.batchName = batchName.trim();
   if (startDate) batch.startDate = startDate;
   if (endDate !== undefined) batch.endDate = endDate;
-  if (status) batch.status = status;
   if (isActive !== undefined) batch.isActive = isActive;
 
+  // Always compute correct status from dates — ignore user-supplied status
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const finalStart = batch.startDate ? new Date(batch.startDate) : null;
+  const finalEnd   = batch.endDate   ? new Date(batch.endDate)   : null;
+
+  if (finalEnd && today > finalEnd) {
+    batch.status   = 'Completed';
+    batch.isActive = false;
+  } else if (finalStart && today >= finalStart) {
+    batch.status = 'Running';
+  } else if (finalStart && today < finalStart) {
+    batch.status = 'Upcoming';
+  }
+
   await batch.save();
+
+  // Cascade only on a fresh transition to Completed
+  if (batch.status === 'Completed' && previousStatus !== 'Completed') {
+    await cascadeBatchCompletion(batch._id);
+  }
 
   return batch;
 };
