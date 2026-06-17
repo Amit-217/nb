@@ -68,9 +68,6 @@ export const getAdmissionsService = async (queryReq) => {
         .populate('batchId', 'batchName timing batchId')
         .sort({ createdAt: -1 });
 
-    // ── Exclude admissions for archived students ─────────────────────
-    admissions = admissions.filter(adm => adm.studentId?.isActive !== false);
-
     // ── Calculate payment status for each admission ──────────────────
     const admissionsWithPayments = await Promise.all(admissions.map(async (adm) => {
         const payments = await FeePayment.find({ admissionId: adm._id });
