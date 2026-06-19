@@ -13,6 +13,7 @@ import {
   getAssignedTestById,
   getTestResultsForAdmin,
   getSubmissionDetailForAdmin,
+  releaseResult,
 } from '../controllers/assignedTestController.js';
 
 const router = express.Router();
@@ -42,6 +43,12 @@ router.delete(
   '/:id',
   authorize('ADMIN', 'SUPER_ADMIN'),
   deleteAssignedTest
+);
+
+router.post(
+  '/:id/release-result',
+  authorize('ADMIN', 'SUPER_ADMIN'),
+  releaseResult
 );
 
 export default router;

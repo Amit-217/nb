@@ -1,9 +1,10 @@
 import AssignedTest from "../models/assignedTestModel.js";
 import Admission from "../models/admissionModel.js";
 import TestSubmission from "../models/testSubmissionModel.js";
+import Student from "../models/studentModel.js";
 import { generateAssignId } from "../utils/idGenerator.js";
 import AppError from "../utils/AppError.js";
-import { sendTestInvitationEmail, sendTestUpdateEmail } from "./emailService.js";
+import { sendTestInvitationEmail, sendTestUpdateEmail, sendTestCertificateEmail } from "./emailService.js";
 
 // ── Internal: Send invitations to all active students in the batch ─────────────
 
@@ -272,4 +273,41 @@ export const getAssignedTestByIdService = async (id) => {
   if (!record) throw new AppError("Assigned test not found", 404);
 
   return record;
+};
+
+// ── Release Result ─────────────────────────────────────────────────────────────
+
+export const releaseResultService = async (assignedTestId) => {
+  const record = await AssignedTest.findOne({ _id: assignedTestId, isDeleted: false })
+    .populate("questionPaper", "title paperId totalMarks passingMarks subject")
+    .populate("batch", "batchId batchName");
+
+  if (!record) throw new AppError("Assigned test not found", 404);
+  if (record.isResultReleased) throw new AppError("Results already released", 400);
+
+  record.isResultReleased = true;
+  await record.save();
+
+  // Find all submitted submissions (pass or fail)
+  const submissions = await TestSubmission.find({
+    assignedTest: assignedTestId,
+    status: { $in: ["Submitted", "TimedOut"] },
+    isDeleted: false,
+  }).select("student score totalMarks percentage isPassed submittedAt");
+
+  // Fire-and-forget: send result email with certificate PDF to each student
+  for (const submission of submissions) {
+    (async () => {
+      try {
+        const student = await Student.findById(submission.student).select("fullName email studentId dob");
+        if (student?.email) {
+          await sendTestCertificateEmail({ student, test: record, submission });
+        }
+      } catch (err) {
+        console.error(`Certificate email failed for student ${submission.student}:`, err.message);
+      }
+    })();
+  }
+
+  return { success: true, emailsSent: submissions.length };
 };

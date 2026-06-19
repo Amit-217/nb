@@ -7,6 +7,7 @@ import {
   getAssignedTestByIdService,
   getTestResultsForAdminService,
   getSubmissionDetailForAdminService,
+  releaseResultService,
 } from "../services/assignedTestService.js";
 
 export const createAssignedTest = catchAsync(async (req, res) => {
@@ -41,5 +42,10 @@ export const getTestResultsForAdmin = catchAsync(async (req, res) => {
 
 export const getSubmissionDetailForAdmin = catchAsync(async (req, res) => {
   const result = await getSubmissionDetailForAdminService(req.params.testId, req.params.submissionId);
+  res.status(200).json({ success: true, ...result });
+});
+
+export const releaseResult = catchAsync(async (req, res) => {
+  const result = await releaseResultService(req.params.id);
   res.status(200).json({ success: true, ...result });
 });
