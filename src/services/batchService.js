@@ -181,10 +181,10 @@ export const getAllBatchesService = async (query = {}) => {
 
   // 3. Attach student count for each batch
   const batchesWithCount = await Promise.all(data.map(async (batch) => {
-    const studentCount = await Admission.countDocuments({ 
-      batchId: batch._id, 
+    const studentCount = await Admission.countDocuments({
+      batchId: batch._id,
       isDeleted: false,
-      status: 'Active' 
+      status: { $in: ['Active', 'Completed'] }
     });
     return {
       ...batch.toObject(),
