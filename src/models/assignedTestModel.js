@@ -20,11 +20,19 @@ const assignedTestSchema = new mongoose.Schema(
 
     duration: { type: Number, min: 1, comment: "Duration in minutes" },
 
+    ndtMethod:      { type: String, default: '' },
+    ndtLevel:       { type: String, default: '' },
+    ndtTechnique:   { type: String, default: '' },
+    limitations:    { type: String, default: '' },
+    signatoryName1: { type: String, default: '' },
+
     status: {
       type: String,
       enum: ["Upcoming", "Ongoing", "Completed", "Cancelled"],
       default: "Upcoming",
     },
+
+    isResultReleased: { type: Boolean, default: false },
 
     isDeleted: { type: Boolean, default: false },
 

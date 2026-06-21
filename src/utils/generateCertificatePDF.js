@@ -6,9 +6,9 @@ import fs from 'fs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const LOGO_PATH = (() => {
-  const backendLogo  = path.join(__dirname, '..', '..', 'public', 'logo.png');
+  const backendLogo = path.join(__dirname, '..', '..', 'public', 'logo.png');
   const frontendLogo = path.join(__dirname, '..', '..', '..', 'NIIT_SOFT_FRONTEND', 'public', 'logo.png');
-  if (fs.existsSync(backendLogo))  return backendLogo;
+  if (fs.existsSync(backendLogo)) return backendLogo;
   if (fs.existsSync(frontendLogo)) return frontendLogo;
   return null;
 })();
@@ -16,9 +16,22 @@ const LOGO_PATH = (() => {
 const BLUE = '#0C447C';
 
 function fmtDate(d) {
-  return new Date(d).toLocaleDateString('en-IN', {
-    day: '2-digit', month: 'long', year: 'numeric',
-  });
+  const date = new Date(d);
+  const months = ['January','February','March','April','May','June',
+                  'July','August','September','October','November','December'];
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+function ndtMethodCode(subject) {
+  const s = (subject || '').toLowerCase();
+  if (s.includes('magnetic'))   return 'MT';
+  if (s.includes('ultrasonic')) return 'UT';
+  if (s.includes('radiograph')) return 'RT';
+  if (s.includes('penetrant'))  return 'PT';
+  if (s.includes('visual'))     return 'VT';
+  if (s.includes('eddy'))       return 'ET';
+  if (s.includes('flux'))       return 'MFL';
+  return 'NDT';
 }
 
 /**
@@ -30,16 +43,16 @@ export const generateCertificatePDF = ({ student, test, submission }) => {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', layout: 'portrait', margin: 0 });
     const chunks = [];
-    doc.on('data',  (c) => chunks.push(c));
-    doc.on('end',   ()  => resolve(Buffer.concat(chunks)));
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
     const W = doc.page.width;   // 595.28
     const H = doc.page.height;  // 841.89
 
     // ── Double border ─────────────────────────────────────────────────────────
-    const PAD  = 18;       // outer border inset from page edge
-    const IPAD = PAD + 6;  // inner border inset
+    const PAD = 18;
+    const IPAD = PAD + 6;
 
     doc.rect(PAD, PAD, W - PAD * 2, H - PAD * 2)
       .lineWidth(3).strokeColor(BLUE).stroke();
@@ -47,86 +60,77 @@ export const generateCertificatePDF = ({ student, test, submission }) => {
     doc.rect(IPAD, IPAD, W - IPAD * 2, H - IPAD * 2)
       .lineWidth(0.7).strokeColor(BLUE).stroke();
 
-    // ── Content bounds ────────────────────────────────────────────────────────
-    const cX  = IPAD + 10;          // content left x
-    const cXR = W - IPAD - 10;      // content right x
-    const cW  = cXR - cX;           // content width ≈ 527
+    const cX = IPAD + 14;
+    const cXR = W - IPAD - 14;
+    const cW = cXR - cX;
 
-    // ── Header: Logo (left) + Company info (center-right) ────────────────────
-    const HDR_Y  = IPAD + 10;
-    const LOGO_W = 70;
-    const LOGO_H = 70;
+    // ── Section 1: Logo (centered) ────────────────────────────────────────────
+    const LOGO_S = 80;
+    const HDR_Y = IPAD + 14;
 
     if (LOGO_PATH) {
-      doc.image(LOGO_PATH, cX, HDR_Y, { width: LOGO_W, height: LOGO_H });
+      doc.image(LOGO_PATH, (W - LOGO_S) / 2, HDR_Y, { width: LOGO_S, height: LOGO_S });
     }
 
-    const txtX = cX + LOGO_W + 8;
-    const txtW = cXR - txtX;
+    let y = HDR_Y + LOGO_S + 16;
 
-    doc.font('Helvetica-Bold').fontSize(12.5).fillColor(BLUE)
-      .text('NATIONAL INDUSTRIAL INSPECTION AND TRAINING', txtX, HDR_Y + 4, {
-        width: txtW, align: 'center',
-      });
-    doc.font('Helvetica').fontSize(8).fillColor('#444')
-      .text('(AN ISO 9001:2015 CERTIFIED ORGANIZATION)', txtX, HDR_Y + 22, {
-        width: txtW, align: 'center',
-      });
-    doc.font('Helvetica').fontSize(8).fillColor('#444')
-      .text('THIRD PARTY INSPECTION  |  NDT SERVICES & NDT TRAINING  |  NDT CONSULTANCY', txtX, HDR_Y + 35, {
-        width: txtW, align: 'center',
-      });
-    doc.font('Helvetica').fontSize(8).fillColor('#444')
-      .text('3rd Floor, Plot No. P&T 12/B, Behind BREL Office, MIDC, Ambarnath — 421506', txtX, HDR_Y + 48, {
-        width: txtW, align: 'center',
-      });
-    doc.font('Helvetica').fontSize(8).fillColor('#444')
-      .text('Email: niitambarnath@gmail.com  |  Web: www.niitinspection.com', txtX, HDR_Y + 61, {
-        width: txtW, align: 'center',
-      });
-
-    // ── Blue separator line ───────────────────────────────────────────────────
-    const SEP_Y = HDR_Y + LOGO_H + 8;
-    doc.rect(IPAD, SEP_Y, W - IPAD * 2, 2.5).fillColor(BLUE).fill();
-
-    // ── Certificate info block ────────────────────────────────────────────────
+    // ── Section 2: Info Table ─────────────────────────────────────────────────
     const issuedAt = new Date(submission.submittedAt || Date.now());
     const expiryAt = new Date(issuedAt);
-    expiryAt.setFullYear(expiryAt.getFullYear() + 3);
+    expiryAt.setFullYear(expiryAt.getFullYear() + 5);  // 5 years validity
 
-    // Derive sequence number from submissionId trailing digits
-    let seq = '001';
+    let seq = '01';
     if (submission.submissionId) {
       const m = String(submission.submissionId).match(/(\d+)$/);
-      if (m) seq = String(parseInt(m[1], 10)).padStart(3, '0');
+      if (m) seq = String(parseInt(m[1], 10)).padStart(2, '0');
     }
-    const certNo = `NIIT/CERT/NIIT/${issuedAt.getFullYear()}/${seq}`;
-
-    const INFO_Y = SEP_Y + 14;
-    const LBL_X  = cX;
-    const VAL_X  = cX + 150;
+    const methodCode = ndtMethodCode(test.ndtMethod || test.questionPaper?.subject);
+    const levelCode  = (test.ndtLevel || 'Level II').replace(/^Level\s+/i, '');
+    const yy         = String(issuedAt.getFullYear()).slice(-2);
+    const certNo     = `NIIT/${methodCode}-${levelCode}/${yy}/${seq}`;
+    // e.g. NIIT/MT-II/26/01
 
     const infoRows = [
-      ['Date of Certification :', fmtDate(issuedAt)],
-      ['Date of Expiry :',        fmtDate(expiryAt)],
-      ['Certificate No :',        certNo],
+      ['Date Of Certification', fmtDate(issuedAt)],
+      ['Date Of Expiration',    fmtDate(expiryAt)],
+      ['Certificate No.',       certNo],
     ];
+
+    const tblW = cW * 0.58;   // narrower, left-aligned
+    const lblW = tblW * 0.42;
+    const valW = tblW - lblW;
+    const rowH = 20;
+
+    // Outer border
+    doc.rect(cX, y, tblW, rowH * infoRows.length).lineWidth(0.8).strokeColor(BLUE).stroke();
+
     infoRows.forEach(([lbl, val], i) => {
-      const ry = INFO_Y + i * 17;
-      doc.font('Helvetica-Bold').fontSize(9).fillColor('#333').text(lbl, LBL_X, ry);
-      doc.font('Helvetica').fontSize(9).fillColor('#333').text(val, VAL_X, ry);
+      const ry = y + i * rowH;
+      if (i > 0) {
+        doc.moveTo(cX, ry).lineTo(cX + tblW, ry).lineWidth(0.5).strokeColor(BLUE).stroke();
+      }
+      doc.moveTo(cX + lblW, ry).lineTo(cX + lblW, ry + rowH).lineWidth(0.5).strokeColor(BLUE).stroke();
+      doc.font('Helvetica-Bold').fontSize(9).fillColor('#333')
+        .text(lbl, cX + 6, ry + 5, { width: lblW - 10 });
+      doc.font('Helvetica').fontSize(9).fillColor('#333')
+        .text(val, cX + lblW + 6, ry + 5, { width: valW - 10 });
     });
 
-    // ── "NDT CERTIFICATE" title box ───────────────────────────────────────────
-    const TITLE_Y = INFO_Y + 58;
-    const TITLE_H = 28;
-    doc.rect(IPAD, TITLE_Y, W - IPAD * 2, TITLE_H).fillColor(BLUE).fill();
-    doc.font('Helvetica-Bold').fontSize(15).fillColor('#fff')
-      .text('NDT CERTIFICATE', 0, TITLE_Y + 7, { width: W, align: 'center' });
+    y += rowH * infoRows.length + 16;
 
-    // ── Body paragraph ────────────────────────────────────────────────────────
-    let y = TITLE_Y + TITLE_H + 16;
+    // ── Section 3: Title Block ─────────────────────────────────────────────────
+    doc.moveTo(cX, y).lineTo(cXR, y).lineWidth(1.5).strokeColor(BLUE).stroke();
+    y += 8;
+    doc.font('Helvetica-Bold').fontSize(12).fillColor(BLUE)
+      .text('NATIONAL INDUSTRIAL INSPECTION AND TRAINING', 0, y, { width: W, align: 'center' });
+    y += 17;
+    doc.font('Helvetica-Bold').fontSize(14).fillColor(BLUE)
+      .text('NDT CERTIFICATE', 0, y, { width: W, align: 'center' });
+    y += 19;
+    doc.moveTo(cX, y).lineTo(cXR, y).lineWidth(1.5).strokeColor(BLUE).stroke();
+    y += 14;
 
+    // ── Section 4: Body Paragraph ─────────────────────────────────────────────
     doc.font('Helvetica').fontSize(9.5).fillColor('#333')
       .text(
         'As per Written Practice NIIT/WP/01 Rev. 03, written in accordance with ASNT Recommended Practice ' +
@@ -136,97 +140,130 @@ export const generateCertificatePDF = ({ student, test, submission }) => {
         cX, y, { width: cW, align: 'justify', lineGap: 2 }
       );
 
-    y += 62;
+    y += 56;
 
-    // ── Name of Individual ────────────────────────────────────────────────────
-    doc.font('Helvetica').fontSize(10).fillColor('#333')
-      .text('Name of Individual :', cX, y);
-    doc.font('Helvetica-Bold').fontSize(12).fillColor(BLUE)
-      .text('MR. ' + student.fullName.toUpperCase(), cX + 148, y - 1.5);
+    // ── Section 5: Name of Individual ─────────────────────────────────────────
+    const studentName = 'MR. ' + student.fullName.toUpperCase();
+    doc.font('Helvetica').fontSize(10).fillColor('#333').text('Name of Individual :', cX, y);
+
+    const nameX = cX + 150;
+    const nameW = cXR - nameX;
+    doc.font('Helvetica-Bold').fontSize(11).fillColor(BLUE)
+      .text(studentName, nameX, y - 1, { width: nameW });
+
+    // Underline beneath name
+    const nameLineW = Math.min(doc.widthOfString(studentName, { fontSize: 11 }), nameW);
+    doc.moveTo(nameX, y + 14).lineTo(nameX + nameLineW, y + 14)
+      .lineWidth(0.8).strokeColor('#333').stroke();
+
+    y += 30;
+
+    // ── Section 6: Is hereby text ─────────────────────────────────────────────
+    doc.font('Helvetica').fontSize(9.5).fillColor('#333')
+      .text('Is hereby certified to perform the following Nondestructive Testing Method(s)', cX, y, { width: cW });
 
     y += 20;
 
-    doc.font('Helvetica').fontSize(9.5).fillColor('#333')
-      .text('Is hereby certified to perform works in the field of NDT as indicated below:', cX, y, {
-        width: cW,
-      });
+    // ── Section 7: NDT Methods Table ──────────────────────────────────────────
+    const ndtColW = [cW * 0.35, cW * 0.20, cW * 0.25, cW * 0.20];
+    const ndtHeaders = ['NDT Method', 'NDT Level', 'NDT Technique', 'Limitations (if any)'];
+    const NDT_ROW_H = 26;
+    const ndtMethod  = test.ndtMethod    || test.questionPaper?.subject || '-';
+    const ndtLevel   = test.ndtLevel     || 'Level II';
+    const ndtTech    = test.ndtTechnique || '-';
+    const ndtLimits  = test.limitations  || '-';
 
-    y += 22;
-
-    // ── NDT Table ─────────────────────────────────────────────────────────────
-    const TBL_X  = IPAD;
-    const TBL_W  = W - IPAD * 2;
-    const ROW_H  = 24;
-    const headers = ['NDT Method', 'NDT Level', 'NDT Technique', 'Limitations'];
-    const colW    = [TBL_W * 0.30, TBL_W * 0.20, TBL_W * 0.25, TBL_W * 0.25];
-    const ndtMethod = (test.questionPaper?.subject || '').toUpperCase();
-
-    // Header row (filled blue)
-    doc.rect(TBL_X, y, TBL_W, ROW_H).fillColor(BLUE).fill();
-    let cx = TBL_X;
-    headers.forEach((h, i) => {
-      doc.font('Helvetica-Bold').fontSize(9).fillColor('#fff')
-        .text(h, cx + 4, y + 7, { width: colW[i] - 8, align: 'center' });
+    // Header row (blue fill)
+    doc.rect(cX, y, cW, NDT_ROW_H).fillColor(BLUE).fill();
+    let cx = cX;
+    ndtHeaders.forEach((h, i) => {
+      doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#fff')
+        .text(h, cx + 4, y + 8, { width: ndtColW[i] - 8, align: 'center' });
       if (i > 0) {
-        doc.moveTo(cx, y).lineTo(cx, y + ROW_H)
-          .lineWidth(0.5).strokeColor('#fff').stroke();
+        doc.moveTo(cx, y).lineTo(cx, y + NDT_ROW_H).lineWidth(0.5).strokeColor('#fff').stroke();
       }
-      cx += colW[i];
+      cx += ndtColW[i];
     });
 
     // Data row (bordered)
-    const dataY = y + ROW_H;
-    doc.rect(TBL_X, dataY, TBL_W, ROW_H).lineWidth(0.8).strokeColor(BLUE).stroke();
-    cx = TBL_X;
-    [ndtMethod, '', '', ''].forEach((val, i) => {
+    const dataY = y + NDT_ROW_H;
+    doc.rect(cX, dataY, cW, NDT_ROW_H).lineWidth(0.8).strokeColor(BLUE).stroke();
+    cx = cX;
+    [ndtMethod, ndtLevel, ndtTech, ndtLimits].forEach((val, i) => {
       doc.font('Helvetica').fontSize(9).fillColor('#333')
-        .text(val, cx + 4, dataY + 7, { width: colW[i] - 8, align: 'center' });
+        .text(val, cx + 4, dataY + 8, { width: ndtColW[i] - 8, align: 'center' });
       if (i > 0) {
-        doc.moveTo(cx, dataY).lineTo(cx, dataY + ROW_H)
-          .lineWidth(0.5).strokeColor(BLUE).stroke();
+        doc.moveTo(cx, dataY).lineTo(cx, dataY + NDT_ROW_H).lineWidth(0.5).strokeColor(BLUE).stroke();
       }
-      cx += colW[i];
+      cx += ndtColW[i];
     });
 
-    y = dataY + ROW_H + 18;
+    y = dataY + NDT_ROW_H + 16;
 
-    // ── ASNT statement ────────────────────────────────────────────────────────
+    // ── Section 8: ASNT Statement ─────────────────────────────────────────────
     doc.font('Helvetica').fontSize(9).fillColor('#333')
       .text(
-        'This certification is in conformance with ASNT Recommended Practice No. SNT-TC-1A: 2024 Edition ' +
-        'and is valid subject to the requirements of the Written Practice NIIT/WP/01 Rev. 03.',
+        'This company written practice intends to meet or exceed the requirements of ASNT published ' +
+        'document SNT-TC-1A: 2024 as it applied to NDT performed by this company.',
         cX, y, { width: cW, align: 'justify', lineGap: 2 }
       );
 
     y += 42;
 
-    // ── Signatures (two blocks, centered lower half) ───────────────────────────
-    const SIG_W   = 160;
-    const SIG_GAP = 25;
-    const totalSigW = SIG_W * 2 + SIG_GAP;
-    const sig1X   = (W - totalSigW) / 2;
-    const sig2X   = sig1X + SIG_W + SIG_GAP;
-    const sigLineY = y + 32;
+    // ── Section 9: Certifying Authority Box (RIGHT-aligned, stacked signatures) ──
+    const BOX_W = cW * 0.68;
+    const BOX_X = cXR - BOX_W;   // right-aligned
+    const BOX_H = 210;
 
-    // Signature 1 — Mr. R.K. Laher
-    doc.moveTo(sig1X, sigLineY).lineTo(sig1X + SIG_W, sigLineY)
-      .lineWidth(0.8).strokeColor('#333').stroke();
+    doc.rect(BOX_X, y, BOX_W, BOX_H).lineWidth(0.8).strokeColor('#333').stroke();
+
+    let bY = y + 8;
+
+    // ── Top section: Mr. B. R. Lohar ─────────────────────────────────────────
+    doc.font('Helvetica').fontSize(8.5).fillColor('#333')
+      .text('Certified on behalf of the Certifying Authority –', BOX_X + 8, bY, { width: BOX_W - 16 });
+    bY += 12;
+    doc.font('Helvetica').fontSize(8.5).fillColor('#333')
+      .text('M/s National Industrial Inspection and Training', BOX_X + 8, bY, { width: BOX_W - 16 });
+    bY += 14;
+
+    doc.font('Helvetica').fontSize(8.5).fillColor('#333')
+      .text('Sign.  :', BOX_X + 8, bY);
+    bY += 32;   // space for handwritten signature
+
     doc.font('Helvetica-Bold').fontSize(9).fillColor('#333')
-      .text('Mr. R.K. Laher', sig1X, sigLineY + 4, { width: SIG_W, align: 'center' });
-    doc.font('Helvetica').fontSize(8).fillColor('#555')
-      .text('Designated Level III', sig1X, sigLineY + 17, { width: SIG_W, align: 'center' });
+      .text('Name : ' + (test.signatoryName1 || 'Mr. B. R. Lohar'), BOX_X + 8, bY, { width: BOX_W - 16 });
+    bY += 16;
 
-    // Signature 2 — Mr. Bajram V. Kadam
-    doc.moveTo(sig2X, sigLineY).lineTo(sig2X + SIG_W, sigLineY)
+    // ── Horizontal divider between the two signatories ────────────────────────
+    doc.moveTo(BOX_X, bY).lineTo(BOX_X + BOX_W, bY)
       .lineWidth(0.8).strokeColor('#333').stroke();
-    doc.font('Helvetica-Bold').fontSize(9).fillColor('#333')
-      .text('Mr. Bajram V. Kadam', sig2X, sigLineY + 4, { width: SIG_W, align: 'center' });
-    doc.font('Helvetica').fontSize(8).fillColor('#555')
-      .text('ASNT Member', sig2X, sigLineY + 17, { width: SIG_W, align: 'center' });
-    doc.font('Helvetica').fontSize(8).fillColor('#555')
-      .text('Certificate No: 211280', sig2X, sigLineY + 29, { width: SIG_W, align: 'center' });
+    bY += 8;
 
-    // ── Footer ────────────────────────────────────────────────────────────────
+    // ── Bottom section: Mr. Bajirao T. Kadam ─────────────────────────────────
+    doc.font('Helvetica').fontSize(8.5).fillColor('#333')
+      .text('M/s  National Industrial Inspection and Training', BOX_X + 8, bY, { width: BOX_W - 16 });
+    bY += 12;
+
+    doc.font('Helvetica').fontSize(8.5).fillColor('#333')
+      .text('Designated Level III', BOX_X + 8, bY);
+    bY += 14;
+
+    doc.font('Helvetica').fontSize(8.5).fillColor('#333')
+      .text('Sign.  :', BOX_X + 8, bY);
+    bY += 32;   // space for handwritten signature
+
+    // Name and ASNT details
+    doc.font('Helvetica-Bold').fontSize(9).fillColor('#333')
+      .text('Name : Mr. Bajirao T. Kadam', BOX_X + 8, bY, { width: BOX_W - 16 });
+    bY += 13;
+    doc.font('Helvetica-Bold').fontSize(9).fillColor('#333')
+      .text('        (ASNT Level III)', BOX_X + 8, bY, { width: BOX_W - 16 });
+    bY += 13;
+    doc.font('Helvetica-Bold').fontSize(9).fillColor('#333')
+      .text('        Certificate No: 212306', BOX_X + 8, bY, { width: BOX_W - 16 });
+
+    // ── Section 10: Footer ────────────────────────────────────────────────────
     const FTR_LINE_Y = H - IPAD - 26;
     doc.rect(IPAD, FTR_LINE_Y, W - IPAD * 2, 1.5).fillColor(BLUE).fill();
     doc.font('Helvetica').fontSize(8).fillColor('#555')

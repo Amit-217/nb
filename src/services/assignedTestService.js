@@ -57,7 +57,8 @@ const sendBatchUpdateNotifications = async (record) => {
 // ── Create ────────────────────────────────────────────────────────────────────
 
 export const createAssignedTestService = async (body, userId) => {
-  const { questionPaper, batch, scheduledAt, duration, status } = body;
+  const { questionPaper, batch, scheduledAt, duration, status,
+          ndtMethod, ndtLevel, ndtTechnique, limitations, signatoryName1 } = body;
 
   const assignId = await generateAssignId();
 
@@ -68,6 +69,11 @@ export const createAssignedTestService = async (body, userId) => {
     scheduledAt: new Date(scheduledAt),
     duration: duration || undefined,
     status: status || "Upcoming",
+    ndtMethod:      ndtMethod      || '',
+    ndtLevel:       ndtLevel       || '',
+    ndtTechnique:   ndtTechnique   || '',
+    limitations:    limitations    || '',
+    signatoryName1: signatoryName1 || '',
     createdBy: userId,
   });
 
@@ -89,13 +95,19 @@ export const updateAssignedTestService = async (id, body) => {
 
   if (!record) throw new AppError("Assigned test not found", 404);
 
-  const { questionPaper, batch, scheduledAt, duration, status } = body;
+  const { questionPaper, batch, scheduledAt, duration, status,
+          ndtMethod, ndtLevel, ndtTechnique, limitations, signatoryName1 } = body;
 
-  if (questionPaper !== undefined) record.questionPaper = questionPaper;
-  if (batch !== undefined) record.batch = batch;
-  if (scheduledAt !== undefined) record.scheduledAt = new Date(scheduledAt);
-  if (duration !== undefined) record.duration = duration;
-  if (status !== undefined) record.status = status;
+  if (questionPaper !== undefined)   record.questionPaper   = questionPaper;
+  if (batch !== undefined)           record.batch           = batch;
+  if (scheduledAt !== undefined)     record.scheduledAt     = new Date(scheduledAt);
+  if (duration !== undefined)        record.duration        = duration;
+  if (status !== undefined)          record.status          = status;
+  if (ndtMethod !== undefined)       record.ndtMethod       = ndtMethod;
+  if (ndtLevel !== undefined)        record.ndtLevel        = ndtLevel;
+  if (ndtTechnique !== undefined)    record.ndtTechnique    = ndtTechnique;
+  if (limitations !== undefined)     record.limitations     = limitations;
+  if (signatoryName1 !== undefined)  record.signatoryName1  = signatoryName1;
 
   await record.save();
 
