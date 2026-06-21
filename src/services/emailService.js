@@ -456,13 +456,13 @@ export const sendTestUpdateEmail = async ({ student, test }) => {
 export const sendTestCertificateEmail = async ({ student, test, submission }) => {
   await transporter.verify();
 
-  const { generateCertificatePDF } = await import('../utils/generateCertificatePDF.js');
+  // const { generateCertificatePDF } = await import('../utils/generateCertificatePDF.js');
 
   const passed      = submission.isPassed;
   const statusEmoji = passed ? '🏆' : '📋';
   const paperTitle  = test.questionPaper?.title || '';
 
-  const pdfBuffer = await generateCertificatePDF({ student, test, submission });
+  // const pdfBuffer = await generateCertificatePDF({ student, test, submission });
 
   return transporter.sendMail({
     from: process.env.EMAIL_FROM,
@@ -500,13 +500,13 @@ export const sendTestCertificateEmail = async ({ student, test, submission }) =>
         </div>
       </div>
     `,
-    attachments: [
-      {
-        filename: `NIIT_NDT_Certificate_${student.studentId}.pdf`,
-        content: pdfBuffer,
-        contentType: 'application/pdf',
-      },
-    ],
+    // attachments: [
+    //   {
+    //     filename: `NIIT_NDT_Certificate_${student.studentId}.pdf`,
+    //     content: pdfBuffer,
+    //     contentType: 'application/pdf',
+    //   },
+    // ],
   });
 };
 
