@@ -21,9 +21,9 @@ const router = express.Router();
 
 router.post('/create', auth, authorize('ADMIN', 'SUPER_ADMIN'), validate(createUserSchema), createUserController);
 
-router.get('/', auth, authorize('ADMIN', 'SUPER_ADMIN'), getAllUsersController);
+router.get('/', auth, authorize('ADMIN', 'SUPER_ADMIN', 'SUPERVISOR'), getAllUsersController);
 
-router.get('/:id/profile', auth, authorize('ADMIN', 'SUPER_ADMIN'), getStaffProfile);
+router.get('/:id/profile', auth, authorize('ADMIN', 'SUPER_ADMIN', 'SUPERVISOR'), getStaffProfile);
 
 router.get('/:id', auth, getUserByIdController);
 

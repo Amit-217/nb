@@ -4,7 +4,7 @@ const validateEmail = (email) => {
 };
 
 const validateRole = (role) => {
-  const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'];
+  const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE', 'SUPERVISOR'];
   return allowedRoles.includes(role);
 };
 

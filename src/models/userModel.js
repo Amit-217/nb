@@ -16,7 +16,7 @@ const userSchema = new Schema(
 
     role: {
       type: String,
-      enum: ['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'],
+      enum: ['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE', 'SUPERVISOR'],
       required: true,
       default: 'EMPLOYEE',
     },

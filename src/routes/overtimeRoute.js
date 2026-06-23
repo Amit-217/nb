@@ -17,7 +17,7 @@ import {
 const router = express.Router();
 
 // All routes require authentication and ADMIN/SUPER_ADMIN roles
-router.use(auth, authorize('ADMIN', 'SUPER_ADMIN'));
+router.use(auth, authorize('ADMIN', 'SUPER_ADMIN', 'SUPERVISOR'));
 
 router.post('/', validate(createOvertimeSchema), markOvertime);
 router.put('/:id', validate(updateOvertimeSchema), updateOvertime);
