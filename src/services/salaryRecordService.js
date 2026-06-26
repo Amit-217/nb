@@ -174,21 +174,27 @@ export const generateSalaryService = async (body, adminId) => {
         details.grossSalary - details.deductionAmount - details.standardDeduction - manualAdvanceDeduction
     );
 
-    // 5. Save Record
-    const salaryRecord = await SalaryRecord.create({
-        ...details,
-        generatedBy: adminId,
-        isLocked: true,
-        status: 'DRAFT',
-        note: note || '',
-    });
+    const session = await mongoose.startSession();
+    try {
+        let salaryRecord;
+        await session.withTransaction(async () => {
+            salaryRecord = await SalaryRecord.create([{ 
+                ...details,
+                generatedBy: adminId,
+                isLocked: true,
+                status: 'DRAFT',
+                note: note || '',
+            }], { session });
 
-    // 6. Reconcile advances immediately on generation (deduction = repayment)
-    if (manualAdvanceDeduction > 0) {
-        await reconcileAdvances(employeeId, manualAdvanceDeduction);
+            if (manualAdvanceDeduction > 0) {
+                await reconcileAdvances(employeeId, manualAdvanceDeduction, session);
+            }
+        });
+
+        return salaryRecord[0];
+    } finally {
+        session.endSession();
     }
-
-    return salaryRecord;
 };
 
 
@@ -211,12 +217,12 @@ export const bulkPaySalaryService = async (recordIds) => {
     return records.length;
 };
 
-const reconcileAdvances = async (employeeId, amountToDeduct) => {
+const reconcileAdvances = async (employeeId, amountToDeduct, session = null) => {
     let remainingDeduction = amountToDeduct;
     const pendingAdvances = await Advance.find({
         employeeId,
         status: { $ne: 'PAID' }
-    }).sort({ date: 1 });
+    }).sort({ date: 1 }).session(session);
 
     for (const adv of pendingAdvances) {
         if (remainingDeduction <= 0) break;
@@ -234,7 +240,7 @@ const reconcileAdvances = async (employeeId, amountToDeduct) => {
         } else if (adv.repaidAmount > 0) {
             adv.status = 'PARTIAL';
         }
-        await adv.save();
+        await adv.save({ session });
     }
 };
 
@@ -296,21 +302,28 @@ export const deleteSalaryRecordService = async (id) => {
     const record = await SalaryRecord.findById(id);
     if (!record) throw new AppError('Salary record not found', 404);
 
-    if (record.advanceTotal > 0) {
-        await revertAdvances(record.employeeId, record.advanceTotal);
-    }
+    const session = await mongoose.startSession();
+    try {
+        await session.withTransaction(async () => {
+            if (record.advanceTotal > 0) {
+                await revertAdvances(record.employeeId, record.advanceTotal, session);
+            }
 
-    await SalaryRecord.findByIdAndDelete(id);
-    return true;
+            await SalaryRecord.findByIdAndDelete(id).session(session);
+        });
+        return true;
+    } finally {
+        session.endSession();
+    }
 };
 
-const revertAdvances = async (employeeId, amountToRevert) => {
+const revertAdvances = async (employeeId, amountToRevert, session = null) => {
     let remainingReversion = amountToRevert;
     // Fetch recently repaid advances, sorting by descending repaidDate
     const paidAdvances = await Advance.find({
         employeeId,
         repaidAmount: { $gt: 0 }
-    }).sort({ repaidDate: -1 });
+    }).sort({ repaidDate: -1 }).session(session);
 
     for (const adv of paidAdvances) {
         if (remainingReversion <= 0) break;
@@ -328,6 +341,6 @@ const revertAdvances = async (employeeId, amountToRevert) => {
             adv.status = 'PARTIAL';
             adv.isRepaid = false;
         }
-        await adv.save();
+        await adv.save({ session });
     }
 };
