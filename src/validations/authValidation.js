@@ -20,6 +20,14 @@ export const resendOtpSchema = z.object({
     }),
 });
 
+export const studentLoginSchema = z.object({
+    body: z.object({
+        email: z.string().trim().email('Invalid email format'),
+        dob: z.string().min(1, 'Date of birth is required'),
+        rememberMe: z.boolean().optional(),
+    }),
+});
+
 export const resetPasswordSchema = z.object({
     body: z.object({
         email: z.string().trim().email('Invalid email format'),

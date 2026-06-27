@@ -3,6 +3,7 @@ import { auth } from '../middleware/authMiddleware.js';
 import { validate } from '../middleware/validate.js';
 import {
   loginSchema,
+  studentLoginSchema,
   forgotPasswordSchema,
   resendOtpSchema,
   resetPasswordSchema
@@ -20,7 +21,7 @@ import { studentLoginController } from '../controllers/studentAuthController.js'
 const router = express.Router();
 
 router.post('/login', validate(loginSchema), loginController);
-router.post('/student-login', studentLoginController);
+router.post('/student-login', validate(studentLoginSchema), studentLoginController);
 router.post('/logout', auth, logoutController);
 router.post('/refresh', refreshTokenController);
 router.post('/forgot-password', validate(forgotPasswordSchema), forgotPasswordController);
