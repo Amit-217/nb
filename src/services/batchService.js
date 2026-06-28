@@ -170,6 +170,7 @@ export const getAllBatchesService = async (query = {}) => {
 
   const skip = (page - 1) * limit;
 
+  // Fetch batches and total first
   const [data, total] = await Promise.all([
     Batch.find(filter)
       .populate("courseId", "courseName courseId")
@@ -179,17 +180,35 @@ export const getAllBatchesService = async (query = {}) => {
     Batch.countDocuments(filter),
   ]);
 
-  // 3. Attach student count for each batch
-  const batchesWithCount = await Promise.all(data.map(async (batch) => {
-    const studentCount = await Admission.countDocuments({
-      batchId: batch._id,
-      isDeleted: false,
-      status: { $in: ['Active', 'Completed'] }
-    });
-    return {
-      ...batch.toObject(),
-      studentCount
-    };
+  // Then fetch admission counts for these batches
+  let admissionCounts = [];
+  if (data.length > 0) {
+    admissionCounts = await Admission.aggregate([
+      {
+        $match: {
+          isDeleted: false,
+          status: { $in: ['Active', 'Completed'] },
+          batchId: { $in: data.map(batch => batch._id) }
+        }
+      },
+      {
+        $group: {
+          _id: '$batchId',
+          studentCount: { $sum: 1 }
+        }
+      }
+    ]);
+  }
+
+  // 3. Attach student count for each batch (using precomputed counts)
+  const countMap = admissionCounts.reduce((map, entry) => {
+    map[entry._id.toString()] = entry.studentCount;
+    return map;
+  }, {});
+
+  const batchesWithCount = data.map(batch => ({
+    ...batch.toObject(),
+    studentCount: countMap[batch._id.toString()] || 0
   }));
 
   return {

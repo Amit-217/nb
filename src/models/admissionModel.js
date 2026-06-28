@@ -59,4 +59,7 @@ const admissionSchema = new mongoose.Schema(
     }
 );
 
+admissionSchema.index({ batchId: 1, isDeleted: 1, status: 1 });
+admissionSchema.index({ studentId: 1, isDeleted: 1, status: 1 });
+
 export default mongoose.model("Admission", admissionSchema);

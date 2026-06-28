@@ -14,43 +14,57 @@ export const runBatchCompletion = async () => {
 
     const batches = await Batch.find({ isDeleted: false, status: { $ne: 'Completed' } });
 
-    let completedCount = 0;
-    let runningCount = 0;
-    let upcomingCount = 0;
+    const toComplete = [];
+    const toRunningIds = [];
+    const toUpcomingIds = [];
 
     for (const batch of batches) {
         const start = batch.startDate ? new Date(batch.startDate) : null;
         const end = batch.endDate ? new Date(batch.endDate) : null;
 
         if (end && today > end) {
-            // Past end date → Completed + cascade
             if (batch.status !== 'Completed') {
-                batch.status = 'Completed';
-                batch.isActive = false;
-                await batch.save();
-                await cascadeBatchCompletion(batch._id);
-                completedCount++;
+                toComplete.push(batch);
             }
         } else if (start && today >= start) {
-            // Started but not ended → Running
             if (batch.status !== 'Running') {
-                batch.status = 'Running';
-                await batch.save();
-                runningCount++;
+                toRunningIds.push(batch._id);
             }
         } else if (start && today < start) {
-            // Not started yet → Upcoming
             if (batch.status !== 'Upcoming') {
-                batch.status = 'Upcoming';
-                await batch.save();
-                upcomingCount++;
+                toUpcomingIds.push(batch._id);
             }
         }
     }
 
+    // Bulk update Running and Upcoming
+    if (toRunningIds.length > 0) {
+        await Batch.updateMany(
+            { _id: { $in: toRunningIds } },
+            { $set: { status: 'Running' } }
+        );
+    }
+
+    if (toUpcomingIds.length > 0) {
+        await Batch.updateMany(
+            { _id: { $in: toUpcomingIds } },
+            { $set: { status: 'Upcoming' } }
+        );
+    }
+
+    // Process batches that need to be completed (with cascade)
+    let completedCount = 0;
+    for (const batch of toComplete) {
+        batch.status = 'Completed';
+        batch.isActive = false;
+        await batch.save();
+        await cascadeBatchCompletion(batch._id);
+        completedCount++;
+    }
+
     if (completedCount) console.log(`[AutoStatusUpdater] Completed ${completedCount} batch(es).`);
-    if (runningCount)   console.log(`[AutoStatusUpdater] Marked ${runningCount} batch(es) as Running.`);
-    if (upcomingCount)  console.log(`[AutoStatusUpdater] Marked ${upcomingCount} batch(es) as Upcoming.`);
+    if (toRunningIds.length) console.log(`[AutoStatusUpdater] Marked ${toRunningIds.length} batch(es) as Running.`);
+    if (toUpcomingIds.length) console.log(`[AutoStatusUpdater] Marked ${toUpcomingIds.length} batch(es) as Upcoming.`);
 };
 
 /**

@@ -192,6 +192,8 @@ const vsscUtSchema = new mongoose.Schema({
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
+vsscUtSchema.index({ isDeleted: 1, customerId: 1, createdAt: -1 });
+
 export default mongoose.model(
   "VSSC_Ultrasonic_Test_Report",
   vsscUtSchema

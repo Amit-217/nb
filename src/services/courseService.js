@@ -2,6 +2,7 @@ import Course from "../models/courseModel.js";
 import { generateCourseId } from "../utils/idGenerator.js";
 import Batch from "../models/batchModel.js";
 import AppError from "../utils/AppError.js";
+import Admission from "../models/admissionModel.js";
 
 export const createCourseService = async (body) => {
   const { courseName, level, duration, fees } = body;
@@ -123,8 +124,6 @@ export const getCourseByIdService = async (courseId) => {
 
   return course;
 };
-
-import Admission from "../models/admissionModel.js";
 
 export const permanentDeleteCourseService = async (courseId) => {
   const course = await Course.findOne({ courseId });

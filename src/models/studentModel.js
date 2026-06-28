@@ -61,4 +61,8 @@ const studentSchema = new mongoose.Schema(
     }
 );
 
+studentSchema.index({ isDeleted: 1, isActive: 1 });
+studentSchema.index({ isDeleted: 1, mobile: 1 }, { sparse: true });
+studentSchema.index({ isDeleted: 1, email: 1 }, { sparse: true });
+
 export default mongoose.model("Student", studentSchema);

@@ -44,4 +44,6 @@ const courseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+courseSchema.index({ isDeleted: 1, isActive: 1 });
+
 export default mongoose.model("Course", courseSchema);

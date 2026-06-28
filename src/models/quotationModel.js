@@ -81,4 +81,6 @@ const quotationSchema = new mongoose.Schema(
     }
 );
 
+quotationSchema.index({ isDeleted: 1, customerId: 1, status: 1 });
+
 export default mongoose.model("Quotation", quotationSchema);

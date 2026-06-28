@@ -101,5 +101,7 @@ const quotationSchema = new mongoose.Schema(
   }
 );
 
+quotationSchema.index({ isDeleted: 1, customerId: 1, status: 1 });
+
 // Named as ServiceQuotation to distinguish it from TrainingQuotation or other generic Quotations
 export default mongoose.model("ServiceQuotation", quotationSchema);

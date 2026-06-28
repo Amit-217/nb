@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 const observationSchema = new mongoose.Schema({
   srNo: { type: Number },
@@ -185,6 +185,8 @@ const magneticParticleSchema = new mongoose.Schema({
 
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
+
+magneticParticleSchema.index({ isDeleted: 1, customerId: 1, createdAt: -1 });
 
 export default mongoose.model(
   "MagneticParticleExaminationReport",

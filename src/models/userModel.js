@@ -26,4 +26,6 @@ const userSchema = new Schema(
   { timestamps: true }
 );
 
+userSchema.index({ isActive: 1 });
+
 export default model('User', userSchema);

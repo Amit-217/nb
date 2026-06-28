@@ -102,9 +102,10 @@ const trainingQuotationSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     }
-  },
-  { timestamps: true }
+  }, { timestamps: true }
 );
+
+trainingQuotationSchema.index({ isDeleted: 1, customerId: 1, status: 1 });
 
 export default mongoose.model(
   "TrainingQuotation",

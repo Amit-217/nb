@@ -103,4 +103,6 @@ const utgSchema = new mongoose.Schema({
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
+utgSchema.index({ isDeleted: 1, customerId: 1, createdAt: -1 });
+
 export default mongoose.model("UltrasonicThicknessGaugingReport", utgSchema);

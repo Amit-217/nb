@@ -65,4 +65,6 @@ const customerSchema = new mongoose.Schema(
     }
 );
 
+customerSchema.index({ isDeleted: 1, isActive: 1 });
+
 export default mongoose.model("Customer", customerSchema);

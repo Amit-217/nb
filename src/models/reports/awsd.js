@@ -66,5 +66,7 @@ const awsdSchema = new mongoose.Schema({
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
+awsdSchema.index({ isDeleted: 1, customerId: 1, createdAt: -1 });
+
 const AWSDReport = mongoose.model("AWSDReport", awsdSchema);
 export default AWSDReport;

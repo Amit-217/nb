@@ -196,6 +196,8 @@ const ptSchema = new mongoose.Schema({
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
+ptSchema.index({ isDeleted: 1, customerId: 1, createdAt: -1 });
+
 export default mongoose.model(
   "LiquidPenetrantTestReport",
   ptSchema

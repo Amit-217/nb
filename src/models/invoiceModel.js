@@ -116,4 +116,6 @@ invoiceSchema.virtual("balance").get(function () {
     return this.totalAmount - this.paidAmount;
 });
 
+invoiceSchema.index({ isDeleted: 1, customerId: 1, status: 1 });
+
 export default mongoose.model("Invoice", invoiceSchema);

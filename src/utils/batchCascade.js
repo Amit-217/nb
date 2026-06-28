@@ -28,15 +28,32 @@ export const cascadeBatchCompletion = async (batchMongoId) => {
     );
 
     // 3. Deactivate students who have no remaining Active admissions
-    for (const studentId of studentIds) {
-        const activeCount = await Admission.countDocuments({
-            studentId,
-            status: 'Active',
-            isDeleted: false,
-        });
-
-        if (activeCount === 0) {
-            await Student.updateOne({ _id: studentId }, { isActive: false });
+    const studentActiveCounts = await Admission.aggregate([
+        {
+            $match: {
+                studentId: { $in: studentIds },
+                status: 'Active',
+                isDeleted: false
+            }
+        },
+        {
+            $group: {
+                _id: '$studentId',
+                activeCount: { $sum: 1 }
+            }
         }
+    ]);
+
+    const activeCountMap = studentActiveCounts.reduce((map, entry) => {
+        map[entry._id.toString()] = entry.activeCount;
+        return map;
+    }, {});
+
+    const studentsToDeactivate = studentIds.filter(id => !activeCountMap[id]);
+    if (studentsToDeactivate.length > 0) {
+        await Student.updateMany(
+            { _id: { $in: studentsToDeactivate } },
+            { isActive: false }
+        );
     }
 };

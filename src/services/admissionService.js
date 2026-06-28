@@ -1,11 +1,3 @@
-
-export const deleteAdmissionService = async (id) => {
-    const admission = await Admission.findOne({ _id: id, isDeleted: false });
-    if (!admission) throw new AppError("Admission not found", 404);
-    admission.isDeleted = true;
-    await admission.save();
-    return true;
-};
 import Admission from '../models/admissionModel.js';
 import Student from '../models/studentModel.js';
 import FeePayment from '../models/feePaymentModel.js';
@@ -183,4 +175,12 @@ export const completeAdmissionService = async (id) => {
     await admission.save();
 
     return admission;
+};
+
+export const deleteAdmissionService = async (id) => {
+    const admission = await Admission.findOne({ _id: id, isDeleted: false });
+    if (!admission) throw new AppError("Admission not found", 404);
+    admission.isDeleted = true;
+    await admission.save();
+    return true;
 };

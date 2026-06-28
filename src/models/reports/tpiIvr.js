@@ -33,5 +33,7 @@ const tpiIvrSchema = new mongoose.Schema({
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
+tpiIvrSchema.index({ isDeleted: 1, customerId: 1, createdAt: -1 });
+
 const TPIIVRReport = mongoose.model("TPIIVRReport", tpiIvrSchema);
 export default TPIIVRReport;
