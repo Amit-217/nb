@@ -55,7 +55,7 @@ const quotationSchema = new mongoose.Schema(
       transportation: { type: Number, default: 0 },
       lodging: { type: Number, default: 0 },
       boarding: { type: Number, default: 0 },
-      minimumVisit: { type: Number, default: 0 }
+      minimumVisit: { type: String, default: 0 }
     },
 
     gstPercentage: {
