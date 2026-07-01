@@ -1,16 +1,20 @@
-import 'dotenv/config';
-import { validateEnv } from './config/envValidation.js';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-// Validate environment variables immediately
-validateEnv();
-
-import app from './app.js';
-import { connectDB } from './config/db.js';
-import { seedSuperAdminIfNotExists } from './utils/seedSuperAdmin.js';
-import { startAutoStatusUpdater, runBatchCompletion } from './jobs/autoStatusUpdater.js';
-const PORT = process.env.PORT || 5001;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const start = async () => {
+  const { validateEnv } = await import('./config/envValidation.js');
+  validateEnv();
+
+  const { default: app } = await import('./app.js');
+  const { connectDB } = await import('./config/db.js');
+  const { seedSuperAdminIfNotExists } = await import('./utils/seedSuperAdmin.js');
+  const { startAutoStatusUpdater, runBatchCompletion } = await import('./jobs/autoStatusUpdater.js');
+  const PORT = process.env.PORT || 5001;
+
   await connectDB();
 
   // Seed super admin if it doesn't exist
